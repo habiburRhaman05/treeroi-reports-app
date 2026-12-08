@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TreeROI Report Builder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap">
+{% include "app_css.html" %}</head><body>
+<header><b class="logo">TREE<span>ROI</span></b><span>Growth Report Builder</span></header>
+<main style="max-width:420px"><section class="card"><h2>Report password</h2>
+{% if unset %}<p class="tag">REPORT_PASSWORD is not set in .env, so nothing can be opened.</p>{% endif %}
+<form method="post" action="/login" style="display:grid;gap:12px"><label>Password<input type="password" name="password" autofocus required></label>
+{% if bad %}<span class="tag">That password is not right.</span>{% endif %}<button class="go">Open</button></form></section></main></body></html>

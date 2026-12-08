@@ -1,0 +1,63 @@
+{# Detail blocks of the report. Each macro returns the HTML of one slot: shown inline in the unlocked versions, encrypted into the page in the locked one. #}
+{% macro fixes(items) %}<ul style="margin: 4px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 6px">{% for o in items %}<li>{{ o.title }} <span style="color: #566377; white-space: nowrap">· {{ money(o.revLo) }}–{{ money(o.revHi) }} /mo · {{ o.when }}</span></li>{% endfor %}</ul>{% endmacro %}
+{% macro opsq(asks) %}<ul style="margin: 4px 0 0; padding-left: 18px; font-size: 14px; display: grid; gap: 6px">{% for q in asks %}<li>{{ q }}</li>{% endfor %}</ul>{% endmacro %}
+
+{% macro section(eyebrow, heading) %}<section style="border-top: 1px solid #D8DEE7"><div style="max-width: 1120px; margin: 0 auto; padding: 56px 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #566377">{{ eyebrow }}</div>
+<h2 style="margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; max-width: 30ch; text-wrap: balance">{{ heading }}</h2>
+{{ caller() }}</div></section>{% endmacro %}
+{% macro note(text) %}<p style="margin: 0; font-size: 13px; color: #566377">{{ text }}</p>{% endmacro %}
+{% macro th(cols) %}<thead><tr style="background: #E9EDF2; text-align: left; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #566377">{% for c in cols %}<th style="padding: 12px 16px">{{ c }}</th>{% endfor %}</tr></thead>{% endmacro %}
+
+{% macro seasonality(d) %}{% call section("Demand through the year", "Searches for tree work peak in " ~ d.peak.month) %}
+{% set top = d.months|map(attribute='volume')|max %}
+<div style="display: flex; align-items: flex-end; gap: 6px; height: 160px; background: #FFFFFF; border: 1px solid #D8DEE7; border-radius: 12px; padding: 16px 16px 8px">
+{% for m in d.months %}<div style="flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%">
+<div style="font-size: 11px; color: #566377">{{ m.volume }}</div>
+<div style="width: 100%; border-radius: 4px 4px 0 0; background: {{ '#1E8A4B' if m.month == d.peak.month else '#B9C3D1' }}; height: {{ ((m.volume / top * 100) if top else 0)|round|int }}%"></div>
+<div style="font-size: 11px; color: #566377">{{ m.month[:3] }}</div></div>{% endfor %}</div>
+<p style="margin: 0; max-width: 64ch">{{ d.peak.month }} is {{ d.peak.vs_avg_pct }}% above the monthly average and {{ d.low.month }} is {{ d.low.vs_avg_pct|abs }}% below it. The three busiest months hold {{ d.top3_share_pct }}% of the year’s searches.</p>
+{{ note("Monthly searches for the " ~ d.n_terms ~ " searches we checked in " ~ city ~ ". Google Ads keyword data.") }}{% endcall %}{% endmacro %}
+
+{% macro value(d) %}{% call section("What this traffic is worth", "Advertisers pay about " ~ ("$%.2f"|format(d.avg_cpc)) ~ " a click for these searches") %}
+<p style="margin: 0; max-width: 64ch">If every one of these searches were bought as an ad click, it would cost about {{ money(d.search_value_month) }} a month. That is an upper limit, and it shows what this traffic is worth to the businesses bidding for it.</p>
+<div style="overflow-x: auto; background: #FFFFFF; border: 1px solid #D8DEE7; border-radius: 12px"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 420px">{{ th(["Search", "Searches a month", "Cost per click"]) }}<tbody>
+{% for t in d.rows %}<tr style="border-top: 1px solid #D8DEE7"><td style="padding: 12px 16px">{{ t.kw }}</td><td style="padding: 12px 16px">{{ t.volume }}</td><td style="padding: 12px 16px">${{ '%.2f'|format(t.cpc) }}</td></tr>{% endfor %}</tbody></table></div>
+{{ note("Google Ads keyword data for " ~ city ~ ". Cost per click is what advertisers pay, not what this company would pay.") }}{% endcall %}{% endmacro %}
+
+{% macro ads(d) %}{% call section("Who pays for these searches", (d.advertisers|length ~ " other businesses bought ads on the searches we checked") if d.advertisers else "No other businesses bought ads on the searches we checked") %}
+{% if d.advertisers %}<ul style="margin: 0; padding-left: 18px; display: grid; gap: 6px">{% for a in d.advertisers %}<li>{{ a.title or a.domain }} <span style="color: #566377">({{ a.domain }})</span></li>{% endfor %}</ul>{% endif %}
+<p style="margin: 0; max-width: 64ch">{{ co }} {{ 'was among the advertisers' if d.client_runs_ads else 'was not seen in the ads' }}. {% if d.lsa_present %}Google Local Services Ads are shown for these searches{{ ' and ' ~ co ~ ' is listed' if d.client_in_lsa else ', and ' ~ co ~ ' is not listed' }}.{% else %}No Local Services Ads were shown on the searches we checked.{% endif %}</p>
+{{ note("Ads seen on Google for " ~ d.queries|join(" and ") ~ ". Other searches may show other ads.") }}{% endcall %}{% endmacro %}
+
+{% macro ai(d) %}{% call section("AI search", "What AI is telling about you") %}
+<p style="margin: 0; max-width: 64ch">We asked Google’s AI, ChatGPT and Claude the kind of questions your customers ask. Here is what they said about {{ co }}.</p>
+{% if d.google %}{% set g = d.google %}
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377">Google’s AI answer</div>
+{% if g.shown %}<div style="overflow-x: auto; background: #FFFFFF; border: 1px solid #D8DEE7; border-radius: 12px"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 460px">{{ th(["Search", "Names " ~ co, "Names instead"]) }}<tbody>
+{% for t in g.terms if t.checked and t.shown %}<tr style="border-top: 1px solid #D8DEE7{{ '; background: #E3F3EA; font-weight: 600' if t.names_lead }}"><td style="padding: 12px 16px">{{ t.query }}</td><td style="padding: 12px 16px">{{ 'Yes' if t.names_lead else 'No' }}</td><td style="padding: 12px 16px">{{ t.named|join(', ') if t.named else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p style="margin: 0">Google showed no AI answer on the {{ g.total }} searches we checked.</p>{% endif %}{% endif %}
+{% if d.llm %}<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377">ChatGPT and Claude</div>
+<div style="overflow-x: auto; background: #FFFFFF; border: 1px solid #D8DEE7; border-radius: 12px"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 460px">{{ th(["Question about", "Tool", "Names " ~ co, "Recommends instead"]) }}<tbody>
+{% for t in d.llm.terms %}{% for p, label in [("chatgpt", "ChatGPT"), ("claude", "Claude")] %}{% if t[p].checked %}<tr style="border-top: 1px solid #D8DEE7{{ '; background: #E3F3EA; font-weight: 600' if t[p].names_lead }}"><td style="padding: 12px 16px">{{ t.keyword }}</td><td style="padding: 12px 16px">{{ label }}</td><td style="padding: 12px 16px">{{ 'Yes' if t[p].names_lead else 'No' }}</td><td style="padding: 12px 16px">{{ t[p].recommends|join(', ') if t[p].recommends else '—' }}</td></tr>{% endif %}{% endfor %}{% endfor %}</tbody></table></div>{% endif %}
+{% if d.demand %}<p style="margin: 0; max-width: 64ch">Across the US, people ask AI tools about “{{ d.demand.keyword }}” about {{ '{:,}'.format(d.demand.volume) }} times a month.</p>{% endif %}
+{{ note("AI answers change from day to day, so this is a snapshot from " ~ d.date ~ ". ChatGPT and Claude were asked with web search on; what they say is what the tools answered, not a ranking.") }}{% endcall %}{% endmacro %}
+
+{% macro questions(d) %}{% call section("What people ask", "Questions homeowners search for") %}
+{% if d.questions %}<ul style="margin: 0; padding-left: 18px; display: grid; gap: 8px">{% for q in d.questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+{% if d.related %}<div style="display: flex; flex-wrap: wrap; gap: 8px">{% for r in d.related %}<span style="background: #E9EDF2; border-radius: 999px; padding: 6px 12px; font-size: 14px">{{ r }}</span>{% endfor %}</div>{% endif %}
+{{ note("From Google’s “People also ask” and “Related searches” on the searches we checked in " ~ city ~ ".") }}{% endcall %}{% endmacro %}
+
+{% macro benchmark(d) %}{% call section("The wider market", "How " ~ co ~ " compares with the " ~ d.listings ~ " businesses on the map") %}
+<p style="margin: 0; max-width: 64ch">The typical business on the map has {{ d.median_reviews }} reviews{{ ' and ' ~ d.median_rating ~ ' stars' if d.median_rating }}; the top 10 have a median of {{ d.top10_median_reviews }}.
+{% if d.client_reviews is not none %}{{ co }} has {{ d.client_reviews }}{{ ', listed ' ~ d.client_rank ~ ('th' if d.client_rank not in (1,2,3) else {1:'st',2:'nd',3:'rd'}[d.client_rank]) if d.client_rank }}, and has more reviews than {{ d.client_beats_pct }}% of the listings.{% else %}{{ co }} did not appear in these results.{% endif %}</p>
+<div style="overflow-x: auto; background: #FFFFFF; border: 1px solid #D8DEE7; border-radius: 12px"><table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 460px">{{ th(["Map spot", "Business", "Rating", "Reviews"]) }}<tbody>
+{% for r in d.rows[:10] %}<tr style="border-top: 1px solid #D8DEE7{{ '; background: #E3F3EA; font-weight: 600' if r.is_client }}"><td style="padding: 12px 16px">{{ r.rank }}</td><td style="padding: 12px 16px">{{ r.title }}</td><td style="padding: 12px 16px">{{ r.rating if r.rating is not none else '—' }}</td><td style="padding: 12px 16px">{{ r.reviews if r.reviews is not none else '—' }}</td></tr>{% endfor %}</tbody></table></div>
+{{ note("Google Maps results for “" ~ d.query ~ "”. Rankings shift with where the searcher is.") }}{% endcall %}{% endmacro %}
+
+{% macro themes(d) %}{% call section("What customers say", "What reviewers praise, and what they raise") %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+<div style="background: #E3F3EA; border-radius: 12px; padding: 18px 20px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #1E6B3E; margin-bottom: 8px">Praised</div><ul style="margin: 0; padding-left: 18px; display: grid; gap: 6px">{% for x in d.praise %}<li>{{ x }}</li>{% endfor %}</ul></div>
+<div style="background: #E9EDF2; border-radius: 12px; padding: 18px 20px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377; margin-bottom: 8px">Raised as issues</div>{% if d.complaints %}<ul style="margin: 0; padding-left: 18px; display: grid; gap: 6px">{% for x in d.complaints %}<li>{{ x }}</li>{% endfor %}</ul>{% else %}<p style="margin: 0">No complaints in these reviews.</p>{% endif %}</div></div>
+{% if d.summary %}<p style="margin: 0; max-width: 64ch">{{ d.summary }}</p>{% endif %}
+{{ note("From the " ~ d.reviews_read ~ " newest Google reviews, read by an AI writer. Check the wording against the reviews before quoting it.") }}{% endcall %}{% endmacro %}

@@ -1,0 +1,888 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>TreeROI Growth Report Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: app bar with three tabs (Audit, Report, Settings); one column of panels; report reads top-down like a printed audit. Brand: TR-BRAND-V1 (navy, green, gold, Anton/Inter). */
+:root{
+  --bg:#F3F5F8; --surface:#FFFFFF; --sunk:#E9EDF2; --ink:#0F1E33; --muted:#566377; --line:#D8DEE7;
+  --brand:#0F2742; --brand-ink:#FFFFFF; --brand-muted:#A9B8CC;
+  --green:#1E8A4B; --green-soft:#E3F3EA; --gold:#B87D06; --gold-soft:#FBF0D6; --red:#B4412E; --red-soft:#F8E4E0;
+  --focus:#2F6FD6;
+  --display:"Anton","Oswald","Impact","Arial Narrow",sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A121E; --surface:#111C2C; --sunk:#0D1725; --ink:#E5ECF5; --muted:#93A2B7; --line:#23334A;
+  --brand:#08101B; --brand-ink:#F2F6FB; --brand-muted:#7F92AB;
+  --green:#4CC57E; --green-soft:#14301F; --gold:#E7B23F; --gold-soft:#33280E; --red:#EE8574; --red-soft:#3A1A15;
+  --focus:#7DA8F0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0A121E; --surface:#111C2C; --sunk:#0D1725; --ink:#E5ECF5; --muted:#93A2B7; --line:#23334A;
+  --brand:#08101B; --brand-ink:#F2F6FB; --brand-muted:#7F92AB;
+  --green:#4CC57E; --green-soft:#14301F; --gold:#E7B23F; --gold-soft:#33280E; --red:#EE8574; --red-soft:#3A1A15;
+  --focus:#7DA8F0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+.wrap{max-width:980px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--brand);color:var(--brand-ink)}
+header.bar .wrap{display:flex;align-items:center;gap:16px;padding-block:10px;flex-wrap:wrap}
+.mark{font-family:var(--display);font-size:22px;letter-spacing:.02em;line-height:1}
+.mark b{color:var(--green);font-weight:400}
+.mark small{display:block;font-family:var(--body);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-muted);margin-top:3px}
+nav.tabs{display:flex;gap:4px;margin-left:auto}
+nav.tabs button{font:600 13px var(--body);color:var(--brand-muted);background:none;border:0;padding:8px 12px;border-radius:6px;cursor:pointer}
+nav.tabs button[aria-selected="true"]{color:var(--brand-ink);background:rgba(255,255,255,.1)}
+nav.tabs button:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+main{padding-block:20px 64px}
+h1,h2,h3{text-wrap:balance;margin:0}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* ---- Audit form ---- */
+.intro{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.intro h1{font-family:var(--display);font-weight:400;font-size:30px;letter-spacing:.01em}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:600 13px var(--body);border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px;border-radius:6px;cursor:pointer}
+.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#06140B}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#06140B}}
+details.sec{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:12px}
+details.sec>summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;align-items:center;gap:10px;font-weight:600}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary::after{content:"+";margin-left:auto;color:var(--muted);font-weight:400;font-size:18px}
+details.sec[open]>summary::after{content:"–"}
+details.sec>summary .count{font-weight:500;font-size:12px;color:var(--muted)}
+.secbody{padding:0 16px 16px;display:grid;gap:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+label.f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:0}
+label.f span.hint{font-weight:400}
+input,select,textarea{font:400 14px var(--body);color:var(--ink);background:var(--sunk);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%;min-width:0}
+textarea{min-height:64px;resize:vertical}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--sunk);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+table.edit td{padding:6px}
+table.edit input,table.edit select{padding:6px 8px;font-size:13px}
+table.edit td.kw{min-width:220px}
+table.edit td.n{width:96px}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:16px;padding:4px 8px}
+.note{font-size:12px;color:var(--muted)}
+
+/* ---- Checks banner ---- */
+.checks{border:1px solid var(--gold);background:var(--gold-soft);border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.checks.ok{border-color:var(--green);background:var(--green-soft)}
+.checks h3{font-size:14px;margin-bottom:6px}
+.checks ul{margin:0;padding-left:18px;font-size:13px;display:grid;gap:3px}
+
+/* ---- Report ---- */
+.report{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.r-hero{background:var(--brand);color:var(--brand-ink);padding:28px clamp(16px,4vw,40px) 32px;display:grid;gap:22px}
+.r-hero .eyebrow{color:var(--brand-muted)}
+.r-hero h1{font-family:var(--display);font-weight:400;font-size:clamp(30px,5.2vw,48px);line-height:1.05;letter-spacing:.005em;max-width:20ch}
+.r-for{font-size:14px;color:var(--brand-muted)}
+.r-for strong{color:var(--brand-ink)}
+.money{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.money .m{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:14px 16px;display:grid;gap:2px;align-content:start}
+.money .m .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--brand-muted);font-weight:600}
+.money .m .big{font-family:var(--display);font-size:38px;line-height:1.1;color:var(--brand-ink)}
+.money .m.bench .big{color:var(--green)}
+.money .m .sub{font-size:12.5px;color:var(--brand-muted)}
+.r-sec{padding:28px clamp(16px,4vw,40px);border-top:1px solid var(--line);display:grid;gap:14px}
+.r-sec h2{font-size:21px;letter-spacing:-.01em}
+.r-sec>p{margin:0;max-width:68ch}
+.by{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;color:var(--brand-muted);max-width:62ch}
+.by .av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.by strong{color:var(--brand-ink)}
+
+ol.opps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+ol.opps li{display:grid;grid-template-columns:34px 1fr auto;gap:4px 14px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;align-items:start}
+ol.opps .rk{font-family:var(--display);font-size:22px;color:var(--muted);line-height:1.1}
+ol.opps .t{font-weight:600;font-size:15px}
+ol.opps .saw{font-size:13px;color:var(--muted);margin-top:2px}
+ol.opps .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+ol.opps .val{text-align:right;white-space:nowrap}
+ol.opps .val .a{font-weight:700;font-size:16px}
+ol.opps .val .b{font-size:12px;color:var(--muted)}
+ol.opps .val .c{font-size:12px;color:var(--green);font-weight:600}
+.chip{display:inline-flex;align-items:center;font-size:11px;font-weight:600;letter-spacing:.03em;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--muted);border:1px solid var(--line)}
+.chip.tr{background:var(--green-soft);color:var(--green);border-color:transparent}
+.chip.mk{background:var(--gold-soft);color:var(--gold);border-color:transparent}
+.chip.opt{border-style:dashed}
+@media (max-width:560px){ol.opps li{grid-template-columns:28px 1fr}ol.opps .val{grid-column:2;text-align:left;margin-top:6px}}
+
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+.wins div{display:flex;gap:8px;font-size:14px;padding:10px 12px;background:var(--green-soft);border-radius:8px}
+.wins div::before{content:"✓";color:var(--green);font-weight:700}
+.you td{font-weight:600}
+.you td:first-child::after{content:"You";margin-left:8px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;background:var(--green);color:#fff;padding:1px 6px;border-radius:4px}
+.proof{display:grid;gap:10px}
+.proof .p{border-left:3px solid var(--green);padding:4px 0 4px 14px}
+.proof .p .eyebrow{color:var(--green)}
+.qs{margin:0;padding-left:20px;display:grid;gap:6px}
+.plan{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.plan .ph{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.plan .ph h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.plan .ph ul{margin:0;padding-left:16px;font-size:13.5px;display:grid;gap:4px}
+.be{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.be .card{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.be .card .big{font-family:var(--display);font-size:30px;line-height:1.1}
+.cta{background:var(--sunk)}
+.cta .offer{display:grid;gap:6px}
+.cta ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.faqlist{display:grid;gap:16px;max-width:70ch}
+.faqlist h3{font-size:15px;margin-bottom:4px}
+.faqlist p{margin:0}
+.method{font-size:12px;color:var(--muted);display:grid;gap:6px}
+.method p{margin:0;max-width:90ch}
+.empty{color:var(--muted);font-size:14px}
+
+.rbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{font:600 13px var(--body);border:0;background:none;color:var(--muted);padding:8px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+.areas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.area{border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:6px;align-content:start}
+.area .big{font-family:var(--display);font-size:30px;line-height:1.1}
+.area .big span{font-family:var(--body);font-size:13px;color:var(--muted)}
+.area .gp{font-size:13px;color:var(--green);font-weight:600}
+.area p{margin:4px 0 0;font-size:14px}
+.area.opt,.area.pending{border-style:dashed}
+.area.pending .big{font-size:24px;color:var(--muted)}
+.locked{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--muted);background:var(--sunk);border-radius:6px;padding:8px 10px;margin-top:6px}
+.locked svg{flex:none;margin-top:3px}
+a.book{display:inline-block;font:600 15px var(--body);background:var(--green);color:#fff;text-decoration:none;padding:12px 18px;border-radius:8px}
+a.book:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+/* Settings */
+.econ{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.econ fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:10px;margin:0;min-width:0}
+.econ legend{font-weight:600;font-size:13px;padding:0 4px}
+.perlead{font-size:13px;color:var(--muted)}
+.perlead b{color:var(--ink)}
+pre.json{background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:12px;font-size:11.5px;max-height:320px;overflow:auto;white-space:pre}
+@media (prefers-reduced-motion:no-preference){.btn,nav.tabs button{transition:background .15s}}
+</style>
+
+<header class="bar">
+  <div class="wrap">
+    <div class="mark">TREE<b>ROI</b><small>Growth Report Builder</small></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="tab-audit" aria-selected="true" data-tab="audit">Audit</button>
+      <button role="tab" id="tab-report" aria-selected="false" data-tab="report">Report</button>
+      <button role="tab" id="tab-sms" aria-selected="false" data-tab="sms">SMS</button>
+      <button role="tab" id="tab-reports" aria-selected="false" data-tab="reports">Reports</button>
+      <button role="tab" id="tab-settings" aria-selected="false" data-tab="settings">Settings</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="view-audit" role="tabpanel"></section>
+  <section id="view-report" role="tabpanel" hidden></section>
+  <section id="view-sms" role="tabpanel" hidden></section>
+  <section id="view-reports" role="tabpanel" hidden></section>
+  <section id="view-settings" role="tabpanel" hidden></section>
+</main>
+
+<script>
+/* ===================== Data ===================== */
+const TRI = [["yes","Yes"],["no","No"],["nc","Not checked"]];
+const ASK = [["ask","Ask on call"],["yes","Yes"],["no","No"]];
+const MAPPOS = [["1","Spot 1"],["2","Spot 2"],["3","Spot 3"],["out","Not in top 3"],["nc","Not checked"]];
+const KWTYPE = [["core","Core"],["emergency","Emergency"],["crane","Crane"]];
+const WHEN = ["Weeks 1–2","Weeks 3–6","Weeks 7–12","Months 4–6"];
+
+const EXAMPLE = {
+  biz:{company:"Arbor Services", gbpName:"Arbor Services: Expert Master Arborist", owner:"Aaron", city:"West Valley City", state:"UT", date:"2026-10-20", website:"", annualRevenue:null, knownLeads:null},
+  volumesVerified:false,
+  keywords:[
+    {kw:"tree removal", type:"core", searches:110, map:"1", page1:"no", ai:"no"},
+    {kw:"tree trimming", type:"core", searches:70, map:"1", page1:"no", ai:"no"},
+    {kw:"tree service", type:"core", searches:90, map:"nc", page1:"nc", ai:"no"},
+    {kw:"emergency tree removal", type:"emergency", searches:20, map:"1", page1:"no", ai:"no"},
+    {kw:"crane tree removal", type:"crane", searches:10, map:"3", page1:"no", ai:"no"}
+  ],
+  nearbySearches:400, cityPages:0,
+  reviews:{count:27, rating:5, new12:0, replied:0},
+  competitors:[
+    {name:"Hidden Oak Tree Care", reviews:164, rating:4.8, spots:4},
+    {name:"Amen Trees", reviews:649, rating:4.9, spots:2},
+    {name:"Laione Tree Services & Landscape LLC", reviews:1, rating:5, spots:2}
+  ],
+  web:{lcp:4.64, tapCall:"no", formAbove:"yes", trust:"no", booking:"no", photos:"nc", emergencyPage:"no", cranePage:"no"},
+  gbp:{hours:"nc", address:"nc", services:"nc", photos90:"nc"},
+  paid:{fb:"no", gads:"nc", lsa:"nc"},
+  ops:{afterHours:"ask", fastReply:"ask", itemized:"ask", followup:"ask", cardPay:"yes", crm:"ask"},
+  econ:{cons:{close:40, ticket:1500, margin:60}, bench:{close:66, ticket:3000, margin:60}},
+  model:{s1:24, s2:16, s3:12, sOut:2, organic:8, ai:4, c2l:25},
+  tier:"auto", rview:"prospect",
+  proof:{google:"", reviews:"", website:"", ops:""},
+  chris:{name:"Chris Ruvalcaba", gift:100000, booking:"", phone:"", line:"Owner of Monkeyman's Tree Service in Lake Oswego, OR. I grew it from zero to $5M in under eight years, and TreeROI is the system we built to do it."}
+};
+const TIERS=[{price:2495,name:"Starter",upTo:1000000},{price:4995,name:"Growth",upTo:3000000},{price:7500,name:"Scale",upTo:Infinity}];
+
+const KEY="treeroi-growth-builder-v3", OLDKEY="treeroi-growth-builder-v2";
+const clone=o=>JSON.parse(JSON.stringify(o));
+let S=(()=>{try{const old=localStorage.getItem(OLDKEY);if(old&&!localStorage.getItem(KEY)){const o=JSON.parse(old),m=clone(EXAMPLE);
+    ["econ","proof","model","tier"].forEach(k=>{if(o[k]!=null)m[k]=o[k]});m.chris=Object.assign(clone(EXAMPLE.chris),o.chris||{});return m}}catch(e){}
+  try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);const m=Object.assign(clone(EXAMPLE),o);m.chris=Object.assign(clone(EXAMPLE.chris),o.chris||{});return m}}catch(e){}return clone(EXAMPLE)})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+
+const get=(p)=>p.split(".").reduce((o,k)=>o==null?o:o[k],S);
+function set(p,v){const ks=p.split(".");let o=S;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v}
+
+/* ===================== Helpers ===================== */
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>(v===null||v===""||v===undefined||isNaN(+v))?null:+v;
+const plural=(n,one,many)=>`${n} ${n===1?one:(many||one+"s")}`;
+function money(n){if(n==null)return"—";const r=n>=1000?Math.round(n/100)*100:Math.round(n/10)*10;return"$"+r.toLocaleString("en-US")}
+function leadsTxt(a,b){const f=x=>x<10?(Math.round(x*10)/10).toString():Math.round(x).toString();return f(a)===f(b)?f(a):`${f(a)}–${f(b)}`}
+const norm=s=>String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const loc=()=>[S.biz.city,S.biz.state].filter(Boolean).join(", ");
+const monthName=d=>{try{const [y,m]=d.split("-");return ["January","February","March","April","May","June","July","August","September","October","November","December"].at(+m-1)+" "+y}catch(e){return""}};
+const dayName=d=>{try{const [y,m,dd]=d.split("-");return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].at(+m-1)+" "+(+dd)+", "+y}catch(e){return""}};
+
+/* ===================== Model ===================== */
+function compute(){
+  const M=S.model, pct=x=>(num(x)||0)/100;
+  const share={"1":pct(M.s1),"2":pct(M.s2),"3":pct(M.s3),"out":pct(M.sOut)};
+  const c2l=pct(M.c2l), org=pct(M.organic), aiS=pct(M.ai);
+  const kws=S.keywords.filter(k=>num(k.searches)!=null);
+  let mapClicks=0, orgClicks=0;
+  kws.forEach(k=>{const s=num(k.searches); if(k.map!=="nc") mapClicks+=s*share[k.map]; if(k.page1==="yes") orgClicks+=s*org;});
+  const mapLeads=mapClicks*c2l;
+  const estLeads=(mapClicks+orgClicks)*c2l;
+  const curLeads=num(S.biz.knownLeads)??estLeads;
+  const E={};
+  ["cons","bench"].forEach(k=>{const e=S.econ[k];E[k]={close:pct(e.close),ticket:num(e.ticket)||0,margin:pct(e.margin)};E[k].perLead=E[k].close*E[k].ticket;E[k].gpLead=E[k].perLead*E[k].margin});
+
+  const opps=[], wins=[], asks=[], notChecked=[];
+  // add: leads lo/hi (or jobs) → priced both scenarios
+  const addL=(o,lo,hi)=>{if(hi<=0)return;o.lo=lo;o.hi=hi;o.unit="leads";
+    o.jobsLo=lo*E.cons.close;o.jobsHi=hi*E.bench.close;opps.push(o)};
+  const addJ=(o,jLo,jHi,leadEqLo,leadEqHi)=>{if(jHi<=0)return;o.lo=leadEqLo;o.hi=leadEqHi;o.unit="jobs";o.jobsLo=jLo;o.jobsHi=jHi;opps.push(o)};
+  const yn=(v,label)=>{if(v==="nc")notChecked.push(label);return v};
+
+  /* --- Google visibility --- */
+  kws.forEach(k=>{
+    const s=num(k.searches), q=`“${k.kw} ${S.biz.city}”`;
+    if(k.map==="nc") notChecked.push(`Map position for ${q}`);
+    else if(k.map==="1") wins.push(`Spot 1 on the Google map for ${q}`);
+    else if(k.map==="out") addL({id:"map-"+k.kw,group:"Google",owner:"Marketing",when:"Weeks 7–12",title:`Get into the top 3 map spots for ${q}`,saw:`Not in the top 3 map results. About ${s} searches a month.`},s*(share["3"]-share.out)*c2l*0.6,s*(share["3"]-share.out)*c2l);  /* high end: a top-3 spot (not spot 1 on every search) */
+    else addL({id:"map-"+k.kw,group:"Google",owner:"Marketing",when:"Weeks 7–12",title:`Move from spot ${k.map} to spot 1 for ${q}`,saw:`Map spot ${k.map} of 3. Spot 1 gets the most calls.`},s*(share["1"]-share[k.map])*c2l*0.5,s*(share["1"]-share[k.map])*c2l);
+    if(k.page1==="nc") notChecked.push(`Page 1 of Google for ${q}`);
+    else if(k.page1==="yes") wins.push(`On page 1 of Google for ${q}`);
+  });
+  const p1Miss=kws.filter(k=>k.page1==="no"&&k.type!=="emergency"&&k.type!=="crane");
+  const p1Checked=kws.filter(k=>k.page1!=="nc");
+  if(p1Miss.length){const s=p1Miss.reduce((a,k)=>a+num(k.searches),0);
+    addL({id:"page1",group:"Google",owner:"Marketing",when:"Weeks 7–12",title:"Get on page 1 of Google below the map",saw:`Not on page 1 for ${p1Miss.length} of ${plural(p1Checked.length,"search","searches")} we checked (${p1Miss.map(k=>k.kw).join(", ")}). Many people skip the map and scroll.`},s*org*c2l*0.5,s*org*c2l)}
+  const aiChecked=kws.filter(k=>k.ai!=="nc"), aiMiss=aiChecked.filter(k=>k.ai==="no");
+  if(aiChecked.length&&aiMiss.length){const s=aiMiss.reduce((a,k)=>a+num(k.searches),0);
+    addL({id:"ai",group:"Google",owner:"Marketing",when:"Weeks 7–12",title:"Get named in Google’s AI answers",saw:`Google’s AI answer does not name you on ${aiMiss.length} of ${plural(aiChecked.length,"search","searches")}.`},s*aiS*c2l*0.5,s*aiS*c2l)}
+  else if(aiChecked.length) wins.push("Named in Google’s AI answers");
+  // Google profile
+  const gp=[["hours","Business hours on Google","Hours are missing from your Google profile."],["address","Address or service area on Google","Address or service area is missing from your Google profile."],["services","Services and categories on Google","Services and categories are incomplete."],["photos90","Fresh photos on Google","No new photos in the last 90 days."]];
+  const gpRates={hours:[.05,.08],address:[.04,.07],services:[.03,.06],photos90:[.02,.05]};
+  gp.forEach(([k,label,saw])=>{const v=S.gbp[k];if(v==="nc"){notChecked.push(label);return}
+    if(v==="yes"){wins.push(label);return}
+    addL({id:"gbp-"+k,group:"Google",owner:"Marketing",when:k==="photos90"?"Weeks 3–6":"Weeks 1–2",title:`Fix your Google profile: ${label.toLowerCase()}`,saw},mapLeads*gpRates[k][0],mapLeads*gpRates[k][1])});
+  // city pages
+  const cp=num(S.cityPages), ns=num(S.nearbySearches);
+  if(cp==null) notChecked.push("Pages for nearby towns");
+  else if(cp<5&&ns) addL({id:"city",group:"Website",owner:"Marketing",when:"Weeks 3–6",title:"Add pages for the towns around you",saw:`${cp===0?"No":"Only "+cp} town ${cp===1?"page":"pages"} on your site. Nearby towns add about ${ns} tree searches a month.`},ns*0.03*c2l,ns*0.06*c2l);
+  else if(cp>=5) wins.push(`${cp} pages for nearby towns`);
+
+  /* --- Reviews --- */
+  const R=S.reviews, rc=num(R.count), rt=num(R.rating), rn=num(R.new12), rr=num(R.replied);
+  const comps=S.competitors.filter(c=>c.name);
+  const leader=comps.reduce((a,c)=>(num(c.reviews)||0)>(num(a?.reviews)||0)?c:a,null);
+  if(rc!=null&&leader&&num(leader.reviews)){const lr=num(leader.reviews);
+    if(rc<lr*0.5) addL({id:"rev-gap",group:"Reviews",owner:"Marketing",when:"Weeks 3–6",title:"Close the review gap with the top competitor",saw:`${plural(rc,"review")} against ${plural(lr,"review")} for ${leader.name}. People compare counts before they call.`},mapLeads*0.10,mapLeads*0.20);
+    else wins.push(`${plural(rc,"review")}, within range of the top competitor`)}
+  if(rn==null) notChecked.push("New reviews in the last 12 months");
+  else{const perMo=rn/12; if(perMo<4) addL({id:"rev-vel",group:"Reviews",owner:"Marketing",when:"Weeks 3–6",title:"Get 4 or more new reviews a month",saw:rn===0?`No new reviews in the last 12 months.`:`${plural(rn,"new review")} in the last 12 months, about ${(Math.round(perMo*10)/10)} a month.`},mapLeads*0.05,mapLeads*0.10); else wins.push(`About ${Math.round(perMo)} new reviews a month`)}
+  if(rr==null) notChecked.push("Replies to reviews");
+  else if(rr<8) addL({id:"rev-reply",group:"Reviews",owner:"Marketing",when:"Weeks 1–2",title:"Reply to every review",saw:`${rr} of your 10 newest reviews have a reply.`},mapLeads*0.02,mapLeads*0.05);
+  else wins.push(`You reply to ${rr} of your 10 newest reviews`);
+  if(rt==null) notChecked.push("Google rating");
+  else if(rt<4.6) addL({id:"rev-rating",group:"Reviews",owner:"Marketing",when:"Weeks 3–6",title:"Lift your star rating",saw:`${rt} stars. Most people filter for 4.5 and up.`},mapLeads*0.05,mapLeads*0.15);
+  else if(rc!=null) wins.push(`${rt} stars from ${plural(rc,"review")}`);
+
+  /* --- Website --- */
+  const W=S.web, lcp=num(W.lcp);
+  if(lcp==null) notChecked.push("Phone page speed");
+  else if(lcp>2.5){const lo=Math.min(.3,(lcp-2.5)*.07), hi=Math.min(.35,(lcp-2.5)*.12);
+    addL({id:"web-speed",group:"Website",owner:"Marketing",when:"Weeks 1–2",title:"Make your site load fast on a phone",saw:`Main content takes ${lcp} seconds to show on a phone. Google’s target is 2.5 seconds.`},curLeads*lo,curLeads*hi)}
+  else wins.push(`Site loads in ${lcp} seconds on a phone`);
+  const web=[["tapCall","Tap-to-call button","Add a tap-to-call button on every page","No tap-to-call link, so calling from a phone takes extra steps.",.08,.15,"Weeks 1–2"],
+    ["formAbove","Quote form near the top of the home page","Put the quote form near the top of the home page","The quote form is not visible without scrolling.",.05,.10,"Weeks 1–2"],
+    ["trust","License, insurance or ISA certification shown","Show your license, insurance and ISA certification","No license, insurance or certification on the site.",.05,.10,"Weeks 1–2"],
+    ["booking","Online booking for estimates","Let people book an estimate online","No way to book an estimate online.",.03,.06,"Weeks 3–6"],
+    ["photos","Before-and-after job photos","Add before-and-after job photos","No job photos on the site.",.03,.06,"Weeks 3–6"]];
+  web.forEach(([k,label,title,saw,lo,hi,when])=>{const v=W[k];if(v==="nc"){notChecked.push(label);return}if(v==="yes"){wins.push(label);return}
+    addL({id:"web-"+k,group:"Website",owner:"Marketing",when,title,saw},curLeads*lo,curLeads*hi)});
+  [["emergencyPage","emergency","Emergency tree removal page","Add an emergency tree removal page"],["cranePage","crane","Crane removal page","Add a crane removal page"]].forEach(([k,t,label,title])=>{
+    const v=W[k];if(v==="nc"){notChecked.push(label);return}if(v==="yes"){wins.push(label);return}
+    const s=S.keywords.filter(x=>x.type===t).reduce((a,x)=>a+(num(x.searches)||0),0);
+    if(s) addL({id:"web-"+k,group:"Website",owner:"Marketing",when:"Weeks 3–6",title,saw:`No ${t==="crane"?"crane":"emergency"} page. These jobs pay more, and about ${s} people a month search for them.`},s*org*c2l*1.5*0.5,s*org*c2l*1.5)});
+
+  /* --- Paid (optional, not in total) --- */
+  const P=S.paid;
+  if(P.lsa==="no"){const s=kws.filter(k=>k.type!=="crane").reduce((a,k)=>a+num(k.searches),0);
+    addL({id:"lsa",group:"Paid",owner:"Marketing",when:"Weeks 3–6",optional:true,title:"Get the Google Guaranteed badge (Local Services Ads)",saw:"No Local Services Ads. These show above the map. You pay per lead, and that cost is not taken out here."},s*0.03*c2l*2,s*0.06*c2l*2)}
+  else if(P.lsa==="yes") wins.push("Running Google Local Services Ads");
+  else notChecked.push("Google Local Services Ads");
+  if(P.gads==="nc") notChecked.push("Google Ads");
+  if(P.fb==="nc") notChecked.push("Facebook ads");
+
+  /* --- Operations (TreeROI) --- */
+  const O=S.ops;
+  const opsQ={afterHours:"What happens to a call that comes in after 5 pm or while you are up a tree?",fastReply:"How long does a web form usually wait before someone calls back?",itemized:"Do your estimates list each line of work and price, and can customers sign online?",followup:"Who follows up on estimates that have not been accepted, and when?",cardPay:"Can customers pay by card from the invoice?",crm:"Where do calls, forms and estimates live today? Can you see which source each job came from?"};
+  Object.keys(opsQ).forEach(k=>{if(O[k]==="ask")asks.push(opsQ[k])});
+  if(O.afterHours==="no") addJ({id:"ops-calls",group:"Operations",owner:"TreeROI",when:"Weeks 1–2",title:"Answer every call, including after hours",saw:"Calls after hours or during jobs go to voicemail. Many of those callers try the next company."},curLeads*.10*E.cons.close,curLeads*.20*E.bench.close,curLeads*.10,curLeads*.20);
+  else if(O.afterHours==="yes") wins.push("Every call gets answered");
+  if(O.fastReply==="no") addJ({id:"ops-reply",group:"Operations",owner:"TreeROI",when:"Weeks 1–2",title:"Reply to web forms within 5 minutes",saw:"Forms wait more than an hour for a reply. The first company to call back usually gets the job."},curLeads*E.cons.close*.05,curLeads*E.bench.close*.10,curLeads*.05,curLeads*.10);
+  else if(O.fastReply==="yes") wins.push("Fast replies to web forms");
+  if(O.itemized==="no") addJ({id:"ops-est",group:"Operations",owner:"TreeROI",when:"Weeks 3–6",title:"Send itemized estimates people can sign online",saw:"Estimates are a single price with no line items and no online signing."},curLeads*.03,curLeads*.06,curLeads*.03/E.cons.close,curLeads*.06/E.bench.close);
+  else if(O.itemized==="yes") wins.push("Itemized estimates");
+  if(O.followup==="no") addJ({id:"ops-follow",group:"Operations",owner:"TreeROI",when:"Weeks 3–6",title:"Follow up on every unsold estimate",saw:"No set follow-up on estimates that have not been accepted."},curLeads*(1-E.cons.close)*.05,curLeads*(1-E.bench.close)*.10,curLeads*(1-E.cons.close)*.05/E.cons.close,curLeads*(1-E.bench.close)*.10/E.bench.close);
+  else if(O.followup==="yes") wins.push("Follow-up on unsold estimates");
+  if(O.cardPay==="yes") wins.push("Card payments from the invoice");
+  if(O.crm==="yes") wins.push("Calls, forms and estimates tracked in one place");
+
+  opps.forEach(o=>{o.revLo=o.jobsLo*E.cons.ticket;o.revHi=o.jobsHi*E.bench.ticket;o.gpLo=o.revLo*E.cons.margin;o.gpHi=o.revHi*E.bench.margin});
+  opps.sort((a,b)=>(!!a.optional-!!b.optional)||(b.revHi-a.revHi));
+  const core=opps.filter(o=>!o.optional);
+  const T={leadsLo:core.reduce((a,o)=>a+o.lo,0),leadsHi:core.reduce((a,o)=>a+o.hi,0),
+    jobsLo:core.reduce((a,o)=>a+o.jobsLo,0),jobsHi:core.reduce((a,o)=>a+o.jobsHi,0),
+    revLo:core.reduce((a,o)=>a+o.revLo,0),revHi:core.reduce((a,o)=>a+o.revHi,0),
+    gpLo:core.reduce((a,o)=>a+o.gpLo,0),gpHi:core.reduce((a,o)=>a+o.gpHi,0)};
+  const rev=num(S.biz.annualRevenue);
+  const tier=S.tier==="auto"?(rev==null?TIERS[0]:TIERS.find(t=>rev<=t.upTo)):TIERS.find(t=>t.price===+S.tier);
+  const be={cons:tier.price/E.cons.gpLead,bench:tier.price/E.bench.gpLead};
+  return {opps,core,wins,asks,notChecked,T,E,tier,be,mapLeads,curLeads,estLeads,comps,leader};
+}
+
+/* ===================== Pre-send checks ===================== */
+function checks(R){
+  const w=[];
+  if(!S.biz.company) w.push("Add the company name.");
+  if(!S.biz.owner) w.push("Add the owner’s first name for the greeting.");
+  if(S.biz.gbpName&&S.biz.company&&!norm(S.biz.gbpName).includes(norm(S.biz.company).slice(0,10)))
+    w.push(`The report name “${S.biz.company}” does not match the Google listing “${S.biz.gbpName}”. Check the spelling the owner uses.`);
+  if(/sevice|srvice|serivce|tree serivce/i.test(S.biz.company)) w.push(`“${S.biz.company}” looks misspelled.`);
+  if(!S.volumesVerified) w.push("Search volumes are estimates. Replace them with keyword tool numbers and tick “Volumes verified”.");
+  const miss=Object.entries({google:"Google",reviews:"Reviews",website:"Website",ops:"Operations"}).filter(([k])=>!S.proof[k].trim()).map(([,v])=>v);
+  if(miss.length) w.push(`Monkeyman’s result lines are empty for: ${miss.join(", ")}. Empty lines are left off the report.`);
+  if(num(S.reviews.count)>0&&num(S.reviews.new12)===0) w.push(`Confirm: ${plural(num(S.reviews.count),"review")} on Google but none in the last 12 months.`);
+  if(!R.core.length) w.push("No priced opportunities yet. Fill in more checks.");
+  {const g=num(S.chris.gift)||100000;if(R.core.length&&R.T.revLo*12<g) w.push(`The cautious estimate is ${money(R.T.revLo*12)} a year, below the ${money(g)} gift. Lower the gift in Settings or be ready to show where the rest comes from.`)}
+  if(!(S.chris.booking||"").trim()) w.push("Add your calendar booking link in Settings, under Signature. Without it the report has no booking button.");
+  if(R.T.leadsHi>R.curLeads*3&&R.curLeads>0) w.push(`The upside (${Math.round(R.T.leadsHi)} leads a month) is more than 3 times the leads we estimate they get now (${Math.round(R.curLeads)}). Check the search volumes.`);
+  return w;
+}
+
+/* ===================== Render: form controls ===================== */
+const opt=(list,v)=>list.map(([k,l])=>`<option value="${k}"${String(v)===k?" selected":""}>${l}</option>`).join("");
+const fText=(p,label,hint,type="text",extra="")=>`<label class="f">${label}${hint?` <span class="hint">${hint}</span>`:""}<input id="${p.replace(/\./g,"-")}" data-k="${p}" type="${type}" value="${esc(get(p)??"")}" ${extra}></label>`;
+const fSel=(p,label,list)=>`<label class="f">${label}<select id="${p.replace(/\./g,"-")}" data-k="${p}">${opt(list,get(p))}</select></label>`;
+
+function renderAudit(){
+  const R=compute(), w=checks(R);
+  const kwRows=S.keywords.map((k,i)=>`<tr>
+    <td class="kw"><input id="kw-${i}-kw" data-k="keywords.${i}.kw" value="${esc(k.kw)}" aria-label="Search term"></td>
+    <td><select id="kw-${i}-type" data-k="keywords.${i}.type" aria-label="Type">${opt(KWTYPE,k.type)}</select></td>
+    <td class="n"><input id="kw-${i}-s" data-k="keywords.${i}.searches" type="number" min="0" inputmode="numeric" value="${esc(k.searches??"")}" aria-label="Searches a month"></td>
+    <td><select id="kw-${i}-map" data-k="keywords.${i}.map" aria-label="Map spot">${opt(MAPPOS,k.map)}</select></td>
+    <td><select id="kw-${i}-p1" data-k="keywords.${i}.page1" aria-label="Page 1">${opt(TRI,k.page1)}</select></td>
+    <td><select id="kw-${i}-ai" data-k="keywords.${i}.ai" aria-label="Named in AI answer">${opt(TRI,k.ai)}</select></td>
+    <td><button class="x" data-del="keywords.${i}" aria-label="Remove search">×</button></td></tr>`).join("");
+  const compRows=S.competitors.map((c,i)=>`<tr>
+    <td class="kw"><input id="c-${i}-n" data-k="competitors.${i}.name" value="${esc(c.name)}" aria-label="Competitor"></td>
+    <td class="n"><input id="c-${i}-r" data-k="competitors.${i}.reviews" type="number" min="0" value="${esc(c.reviews??"")}" aria-label="Reviews"></td>
+    <td class="n"><input id="c-${i}-st" data-k="competitors.${i}.rating" type="number" step="0.1" min="0" max="5" value="${esc(c.rating??"")}" aria-label="Rating"></td>
+    <td class="n"><input id="c-${i}-sp" data-k="competitors.${i}.spots" type="number" min="0" value="${esc(c.spots??"")}" aria-label="Top map spots held"></td>
+    <td><button class="x" data-del="competitors.${i}" aria-label="Remove competitor">×</button></td></tr>`).join("");
+
+  document.getElementById("view-audit").innerHTML=`
+  <div class="intro"><div><div class="eyebrow">Step 1</div><h1>Audit a tree service</h1></div>
+    <div class="btnrow"><button class="btn" data-act="clear">Start blank</button><button class="btn primary" data-act="toReport">View report</button></div></div>
+  ${checksBanner(w)}
+  <details class="sec" open><summary>Business</summary><div class="secbody"><div class="grid">
+    ${fText("biz.company","Company name","as the owner spells it")}
+    ${fText("biz.gbpName","Name on Google listing")}
+    ${fText("biz.owner","Owner first name")}
+    ${fText("biz.city","City")}${fText("biz.state","State")}
+    ${fText("biz.date","Checked on","","date")}
+    ${fText("biz.annualRevenue","Annual revenue","estimate, sets the plan","number",'min="0" step="50000"')}
+    ${fText("biz.knownLeads","Leads a month","if they tell you","number",'min="0"')}
+  </div></div></details>
+
+  <details class="sec" open><summary>Google searches <span class="count">${S.keywords.length} terms</span></summary><div class="secbody">
+    <p class="note" style="margin:0">Each term is searched with “${esc(S.biz.city||"city")} ${esc(S.biz.state||"")}”. Leave a cell on “Not checked” rather than guessing; it stays out of the totals.</p>
+    <div class="tablewrap"><table class="edit"><thead><tr><th>Search term</th><th>Type</th><th>Searches/mo</th><th>Map spot</th><th>Page 1</th><th>In AI answer</th><th></th></tr></thead><tbody>${kwRows}</tbody></table></div>
+    <div class="btnrow"><button class="btn" data-add="keywords">Add search term</button>
+      <label class="f" style="flex-direction:row;display:flex;align-items:center;gap:8px;font-weight:500"><input id="volumesVerified" type="checkbox" data-k="volumesVerified" ${S.volumesVerified?"checked":""} style="width:auto"> Volumes verified in a keyword tool</label></div>
+    <div class="grid">${fText("nearbySearches","Searches in nearby towns","per month","number",'min="0"')}${fText("cityPages","Town pages on their site","blank = not checked","number",'min="0"')}</div>
+  </div></details>
+
+  <details class="sec"><summary>Google profile</summary><div class="secbody"><div class="grid">
+    ${fSel("gbp.hours","Hours listed",TRI)}${fSel("gbp.address","Address or service area",TRI)}${fSel("gbp.services","Services and categories complete",TRI)}${fSel("gbp.photos90","New photos in last 90 days",TRI)}
+  </div></div></details>
+
+  <details class="sec" open><summary>Reviews and competitors</summary><div class="secbody">
+    <div class="grid">${fText("reviews.count","Review count","","number",'min="0"')}${fText("reviews.rating","Rating","","number",'min="0" max="5" step="0.1"')}${fText("reviews.new12","New reviews, last 12 months","","number",'min="0"')}${fText("reviews.replied","Replies on 10 newest","0 to 10","number",'min="0" max="10"')}</div>
+    <div class="tablewrap"><table class="edit"><thead><tr><th>Competitor in the map spots</th><th>Reviews</th><th>Rating</th><th>Top-3 spots</th><th></th></tr></thead><tbody>${compRows}</tbody></table></div>
+    <div><button class="btn" data-add="competitors">Add competitor</button></div>
+  </div></details>
+
+  <details class="sec"><summary>Website</summary><div class="secbody"><div class="grid">
+    ${fText("web.lcp","Phone load time","seconds, PageSpeed LCP","number",'min="0" step="0.01"')}
+    ${fSel("web.tapCall","Tap-to-call button",TRI)}${fSel("web.formAbove","Quote form near top",TRI)}${fSel("web.trust","License, insurance or ISA shown",TRI)}
+    ${fSel("web.booking","Online booking",TRI)}${fSel("web.photos","Job photos",TRI)}${fSel("web.emergencyPage","Emergency page",TRI)}${fSel("web.cranePage","Crane page",TRI)}
+  </div></div></details>
+
+  <details class="sec"><summary>Paid ads</summary><div class="secbody"><div class="grid">
+    ${fSel("paid.lsa","Local Services Ads",TRI)}${fSel("paid.gads","Google Ads running",TRI)}${fSel("paid.fb","Facebook ads running",TRI)}
+  </div><p class="note" style="margin:0">Local Services Ads show as an optional line and stay out of the total, since leads cost money.</p></div></details>
+
+  <details class="sec"><summary>Operations <span class="count">TreeROI</span></summary><div class="secbody">
+    <p class="note" style="margin:0">These can’t be seen from outside. Leave on “Ask on call” and they become questions on the report. Fill them in after the call to price them.</p>
+    <div class="grid">${fSel("ops.afterHours","Every call answered",ASK)}${fSel("ops.fastReply","Forms answered in 5 min",ASK)}${fSel("ops.itemized","Itemized estimates",ASK)}${fSel("ops.followup","Estimate follow-up",ASK)}${fSel("ops.cardPay","Card payments",ASK)}${fSel("ops.crm","One place for calls, forms, estimates",ASK)}</div>
+  </div></details>`;
+}
+
+function checksBanner(w){
+  if(!w.length) return `<div class="checks ok"><h3>Ready to send</h3><div class="note" style="color:var(--ink)">No issues found in the pre-send checks.</div></div>`;
+  return `<div class="checks" role="status"><h3>${plural(w.length,"thing")} to fix before sending</h3><ul>${w.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
+}
+
+/* ===================== Render: report ===================== */
+const AREAS=[
+  ["Google","Showing up on Google","ways to show up for more of the searches already happening in your area"],
+  ["Reviews","Reviews","changes that turn more of the people who find you into callers"],
+  ["Website","Website","fixes for calls and quote requests your site loses today"],
+  ["Operations","Calls, estimates and follow-up","places where jobs slip between the first call and the signed estimate"],
+  ["Paid","Paid ads (optional)","paid placements that sit above the map"]];
+function areaRollup(R){
+  return AREAS.map(([g,label,teaser])=>{const it=R.opps.filter(o=>o.group===g);
+    const sum=k=>it.reduce((a,o)=>a+o[k],0);
+    return {g,label,teaser,n:it.length,optional:g==="Paid",revLo:sum("revLo"),revHi:sum("revHi"),gpLo:sum("gpLo"),gpHi:sum("gpHi"),lo:sum("lo"),hi:sum("hi")}})
+   .filter(a=>a.n).sort((x,y)=>(x.optional-y.optional)||(y.revHi-x.revHi));
+}
+function renderReport(){
+  const R=compute(), w=checks(R), T=R.T, E=R.E, co=S.biz.company||"Your company", city=S.biz.city||"your area";
+  const view=S.rview==="call"?"call":"prospect", call=view==="call";
+  const areas=areaRollup(R), topArea=areas.find(a=>!a.optional);
+  const top=R.core[0];
+  const groupChip=g=>`<span class="chip">${g}</span>`;
+  const ownChip=o=>o==="TreeROI"?`<span class="chip tr">TreeROI system</span>`:`<span class="chip mk">Marketing</span>`;
+  const oppLi=(o,i)=>`<li><div class="rk">${i+1}</div><div style="min-width:0"><div class="t">${esc(o.title)}</div><div class="saw">${esc(o.saw)}</div>
+      <div class="meta">${groupChip(o.group)}${ownChip(o.owner)}<span class="chip">${o.when}</span>${o.optional?`<span class="chip opt">Optional, paid</span>`:""}</div></div>
+      <div class="val num"><div class="a">${money(o.revLo)}–${money(o.revHi)}<span class="b"> /mo</span></div>
+      <div class="b">+${leadsTxt(o.lo,o.hi)} ${o.unit==="jobs"?"lead-equivalents":"leads"} a month</div><div class="c">${money(o.gpLo)}–${money(o.gpHi)} gross profit</div></div></li>`;
+  const core=R.core, optional=R.opps.filter(o=>o.optional);
+  const compAll=[...R.comps.map(c=>({...c,you:false})),{name:co,reviews:S.reviews.count,rating:S.reviews.rating,spots:S.keywords.filter(k=>["1","2","3"].includes(k.map)).length,you:true}]
+    .sort((a,b)=>(num(b.spots)||0)-(num(a.spots)||0)||(num(b.reviews)||0)-(num(a.reviews)||0));
+  const mapChecked=S.keywords.filter(k=>k.map!=="nc").length;
+  const posTxt=k=>k.map==="nc"?"Not checked":k.map==="out"?"Not in top 3":`Spot ${k.map}`;
+  const triTxt=v=>v==="yes"?"Yes":v==="no"?"No":"Not checked";
+  const proofs=[["google","Showing up on Google"],["reviews","Reviews"],["website","Website"],["ops","Operations"]].filter(([k])=>S.proof[k].trim());
+  const byWhen=WHEN.map(wk=>({wk,items:core.filter(o=>o.when===wk)})).filter(x=>x.items.length);
+  const initials=(S.chris.name||"C").split(" ").map(s=>s[0]).join("").slice(0,2);
+  const coversCons=T.gpLo/R.tier.price, coversBench=T.gpHi/R.tier.price;
+  const first=(S.chris.name||"Chris").split(" ")[0];
+  const gift=num(S.chris.gift)||100000;
+  const booking=/^https?:\/\//i.test((S.chris.booking||"").trim())?S.chris.booking.trim():"", phone=(S.chris.phone||"").trim();
+  const opsOpen=R.asks.length&&!areas.some(a=>a.g==="Operations");
+  const lock=`<svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
+
+  const areaCard=a=>`<div class="area${a.optional?" opt":""}">
+      <div class="eyebrow">${esc(a.label)}</div>
+      <div class="big num">${money(a.revLo)}–${money(a.revHi)}<span> /mo</span></div>
+      <div class="gp num">${money(a.gpLo)}–${money(a.gpHi)} gross profit a month</div>
+      <p>${plural(a.n,"fix","fixes")} found: ${esc(a.teaser)}.</p>
+      <div class="locked">${lock}<span>The exact fixes and what each is worth are covered on our call.</span></div>
+      ${a.optional?`<div class="note">Not in the total above. You pay per lead for these.</div>`:""}
+    </div>`;
+
+  const prospectBody=`
+    <section class="r-sec">
+      <div class="eyebrow">Where the money is</div>
+      <h2>${plural(areas.filter(a=>!a.optional).length,"area")} where ${esc(co)} is leaving work on the table</h2>
+      <p class="muted">We found ${plural(core.length,"specific fix","specific fixes")}. Each range runs from our cautious estimate to Monkeyman’s actual close rate and job size. On a 15-minute call we show you each fix, what it is worth, and the order to do them in.</p>
+      ${areas.length?`<div class="areas">${areas.map(areaCard).join("")}${opsOpen?`<div class="area pending"><div class="eyebrow">Calls, estimates and follow-up</div><div class="big">Priced on the call</div><p>We can’t see how calls and estimates are handled from outside. ${plural(R.asks.length,"quick question")} on the call and we add this area to your number.</p><div class="locked">${lock}<span>Usually where TreeROI finds the most.</span></div></div>`:""}</div>`:`<p class="empty">Fill in the audit to see opportunities.</p>`}
+    </section>`;
+
+  const callBody=`
+    <section class="r-sec">
+      <div class="eyebrow">Where the money is · call version</div>
+      <h2>${plural(core.length,"opportunity","opportunities")}, largest first</h2>
+      <p class="muted">Each line shows what we saw, what fixing it is worth each month, and who does the work. Dollar ranges run from our cautious estimate to Monkeyman’s actual close rate and job size.</p>
+      ${core.length?`<ol class="opps">${core.map(oppLi).join("")}</ol>`:`<p class="empty">Fill in the audit to see opportunities.</p>`}
+      ${optional.length?`<h3 style="font-size:15px;margin-top:6px">Optional, with ad spend</h3><ol class="opps">${optional.map((o,i)=>oppLi(o,core.length+i)).join("")}</ol>`:""}
+    </section>
+    ${byWhen.length?`<section class="r-sec"><div class="eyebrow">Your first 90 days and after</div><h2>What we do, and when</h2><div class="plan">${byWhen.map(x=>`<div class="ph"><h3>${x.wk}</h3><ul>${x.items.map(o=>`<li>${esc(o.title)}</li>`).join("")}</ul></div>`).join("")}</div><p class="muted" style="margin:0;font-size:13px">No quick-lead promises. Pages, reviews and rankings take a few months to build, and they stay yours if you stop working with us.</p></section>`:""}`;
+
+  document.getElementById("view-report").innerHTML=`
+  <div class="rbar"><div class="seg" role="group" aria-label="Report version">
+    <button id="rv-prospect" data-rview="prospect" aria-pressed="${!call}">Prospect version</button>
+    <button id="rv-call" data-rview="call" aria-pressed="${call}">Call version</button></div>
+    <span class="note">${call?"Full detail for the booked call. Do not send this version.":"What the prospect receives. Fix details stay locked until the call."}</span></div>
+  ${w.length?`<div class="checks" role="status"><h3>Internal: ${plural(w.length,"thing")} to fix before sending</h3><ul>${w.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+  <article class="report">
+    <div class="r-hero">
+      <div class="eyebrow">TreeROI Growth Report · ${esc(loc())} · ${esc(monthName(S.biz.date))}</div>
+      <div class="r-for">Prepared for <strong>${esc(S.biz.owner||"the owner")}</strong>, <strong>${esc(co)}</strong></div>
+      <h1>${core.length?`About ${leadsTxt(T.jobsLo,T.jobsHi)} more jobs a month are within reach.`:`Here is where ${esc(co)} stands online.`}</h1>
+      ${core.length?`<div class="money">
+        <div class="m"><span class="lbl">Cautious estimate</span><span class="big num">${money(T.revLo)}</span><span class="sub">a month in new work · ${money(T.gpLo)} gross profit<br>${Math.round(E.cons.close*100)}% close rate, ${money(E.cons.ticket)} average job</span></div>
+        <div class="m bench"><span class="lbl">At Monkeyman’s numbers</span><span class="big num">${money(T.revHi)}</span><span class="sub">a month in new work · ${money(T.gpHi)} gross profit<br>${Math.round(E.bench.close*100)}% close rate, ${money(E.bench.ticket)} average job</span></div>
+      </div>`:""}
+      ${!call&&booking?`<div><a class="book" href="${esc(booking)}" target="_blank" rel="noopener">Book 15 minutes with ${esc(first)}</a></div>`:""}
+      <div class="by"><div class="av">${esc(initials)}</div><div><strong>${esc(S.chris.name)}</strong><br>${esc(S.chris.line)}</div></div>
+    </div>
+
+    ${call?callBody:prospectBody}
+
+    ${R.wins.length?`<section class="r-sec"><div class="eyebrow">Already working</div><h2>What ${esc(co)} does well</h2><div class="wins">${R.wins.map(x=>`<div>${esc(x)}</div>`).join("")}</div></section>`:""}
+
+    <section class="r-sec">
+      <div class="eyebrow">What it pays back</div>
+      <h2>The ${esc(R.tier.name)} plan pays for itself at ${Math.ceil(R.be.bench*10)/10}–${Math.ceil(R.be.cons*10)/10} extra leads a month</h2>
+      <div class="be">
+        <div class="card"><div class="eyebrow">Plan cost</div><div class="big num">${money(R.tier.price)}</div><div class="muted" style="font-size:13px">a month, ${esc(R.tier.name)} plan</div></div>
+        <div class="card"><div class="eyebrow">Gross profit per lead</div><div class="big num">${money(E.cons.gpLead)}–${money(E.bench.gpLead)}</div><div class="muted" style="font-size:13px">close rate × average job × ${Math.round(E.cons.margin*100)}% margin</div></div>
+        ${core.length?`<div class="card"><div class="eyebrow">Opportunity found</div><div class="big num">${(Math.round(coversCons*10)/10)}–${(Math.round(coversBench*10)/10)}×</div><div class="muted" style="font-size:13px">the plan cost, in monthly gross profit</div></div>`:""}
+      </div>
+    </section>
+
+    ${proofs.length?`<section class="r-sec"><div class="eyebrow">Monkeyman’s Tree Service</div><h2>What happened when we did this ourselves</h2><p class="muted">TreeROI was built running Monkeyman’s. These are our results, not a promise of yours.</p><div class="proof">${proofs.map(([k,l])=>`<div class="p"><div class="eyebrow">${l}</div><div>${esc(S.proof[k])}</div></div>`).join("")}</div></section>`:""}
+
+    <section class="r-sec">
+      <div class="eyebrow">Who ${esc(city)} sees first</div>
+      <h2>The companies in the map spots</h2>
+      <div class="tablewrap"><table><thead><tr><th>Company</th><th>Top-3 map spots</th><th>Rating</th><th>Reviews</th></tr></thead><tbody>
+        ${compAll.map(c=>`<tr class="${c.you?"you":""}"><td>${esc(c.name)}</td><td class="num">${num(c.spots)??"—"} of ${mapChecked}</td><td class="num">${num(c.rating)??"—"}</td><td class="num">${num(c.reviews)??"—"}</td></tr>`).join("")}
+      </tbody></table></div>
+      <div class="tablewrap"><table><thead><tr><th>Search</th><th>Searches/mo</th><th>Your map spot</th><th>Page 1</th><th>AI answer</th></tr></thead><tbody>
+        ${S.keywords.map(k=>`<tr><td>${esc(k.kw)} ${esc(city)} ${esc(S.biz.state)}</td><td class="num">${num(k.searches)??"—"}</td><td>${posTxt(k)}</td><td>${triTxt(k.page1)}</td><td>${triTxt(k.ai)}</td></tr>`).join("")}
+      </tbody></table></div>
+      <p class="note" style="margin:0">Google results checked ${esc(dayName(S.biz.date))} for searches in ${esc(city)}. Map positions change with where the searcher is and move day to day.</p>
+    </section>
+
+    ${R.asks.length?`<section class="r-sec"><div class="eyebrow">For our 15 minutes</div><h2>${plural(R.asks.length,"question")} we could not answer from outside</h2><ol class="qs">${R.asks.map(q=>`<li>${esc(q)}</li>`).join("")}</ol></section>`:""}
+
+    <section class="r-sec cta">
+      <div class="eyebrow">Your gift for booking</div>
+      <h2>Book 15 minutes. Leave with a ${money(gift)} opportunity.</h2>
+      <p>Book a call with ${esc(first)} and you get a gift: at least one change that can bring ${esc(co)} ${money(gift)} over the next year, plus the locked details in this report.</p>
+      <ol class="qs">
+        <li>We open the locked details: each fix, what it is worth, and the order to do them in, starting with ${call&&top?`“${esc(top.title)}”`:esc(topArea?topArea.label.toLowerCase():"your biggest area")}.</li>
+        <li>${esc(first)} does a quick audit of the rest of your business and names the ${money(gift)} opportunity.</li>
+        <li>We show you how TreeROI puts every call, form and estimate in one place, so you can see what is working.</li>
+      </ol>
+      ${booking?`<div><a class="book" href="${esc(booking)}" target="_blank" rel="noopener">Book your 15-minute call</a></div>`:""}
+      ${phone?`<div class="muted" style="font-size:14px">Or call or text ${esc(first)}: <span class="num" style="color:var(--ink);font-weight:600;user-select:all">${esc(phone)}</span></div>`:""}
+      <div class="offer"><strong>Founding offer: our first 20 customers get the TreeROI CRM free</strong>
+        <ul><li>Sales pipeline management, a $200 a month value</li><li>This Growth Report, a $200 value</li><li>A 1-on-1 session with ${esc(first)} on your business, a $500 value</li></ul></div>
+    </section>
+
+    <section class="r-sec">
+      <div class="eyebrow">Questions</div>
+      <h2>About the call</h2>
+      <div class="faqlist">
+        <div><h3>What will I learn on the call?</h3><p>The exact fixes behind each locked area in this report, what each one is worth, and the order to do them in. ${esc(first)} also shows you one opportunity worth ${money(gift)} to your business over the next year.</p></div>
+        <div><h3>How can a 15-minute call be worth ${money(gift)}?</h3><p>${esc(first)} has run every part of a tree service: sales, marketing, finance, operations, customer service, emergency work and billing. With a quick audit of your business, he can usually spot something within 10 to 15 minutes that can bring in ${money(gift)} over the next year.${core.length?` The areas we checked for this report already add up to ${money(T.revLo*12)}–${money(T.revHi*12)} a year.`:""}</p></div>
+        <div><h3>What do you offer?</h3><p>Business operating systems and marketing built only for tree service companies, run on the TreeROI platform. TreeROI is the system that built Monkeyman’s Tree Service from zero to $5M in under eight years.</p></div>
+        <div><h3>Who is ${esc(S.chris.name)}?</h3><p>An ISA Certified Arborist with about 20 years in tree care and 20 in digital marketing. He built Monkeyman’s Tree Service in Lake Oswego, Oregon, and now helps other tree service owners do the same with TreeROI.</p></div>
+      </div>
+    </section>
+
+    <section class="r-sec method">
+      <p><strong>How we worked this out.</strong> Leads come from monthly searches × the share of searchers who click each map spot or page-1 result × the share of clicks that call or send a form. Website and review fixes are priced as a share of the leads you get now. Leads become jobs at the close rate, and jobs become dollars at the average job size. The cautious column uses the low end of each range with a ${Math.round(E.cons.close*100)}% close rate and ${money(E.cons.ticket)} job; the Monkeyman’s column uses the high end with ${Math.round(E.bench.close*100)}% and ${money(E.bench.ticket)}.</p>
+      <p>Speed comes from Google’s PageSpeed phone test. Ads were checked in the Facebook Ad Library${S.paid.gads!=="nc"?" and Google Ads Transparency Center":""}.</p>
+      ${R.notChecked.length?`<p><strong>Not checked, so left out:</strong> ${R.notChecked.map(esc).join("; ")}.</p>`:""}
+    </section>
+  </article>`;
+}
+
+/* ===================== Render: settings ===================== */
+function renderSettings(){
+  const R=compute();
+  const econ=k=>`<fieldset><legend>${k==="cons"?"Cautious estimate":"Monkeyman’s numbers"}</legend>
+    ${fText(`econ.${k}.close`,"Close rate","%","number",'min="0" max="100"')}
+    ${fText(`econ.${k}.ticket`,"Average job","$","number",'min="0" step="50"')}
+    ${fText(`econ.${k}.margin`,"Gross margin","%","number",'min="0" max="100"')}
+    <div class="perlead">Each lead: <b>${money(R.E[k].perLead)}</b> revenue, <b>${money(R.E[k].gpLead)}</b> gross profit</div></fieldset>`;
+  document.getElementById("view-settings").innerHTML=`
+  <div class="intro"><div><div class="eyebrow">Shared across every report</div><h1>Settings</h1></div></div>
+  <details class="sec" open><summary>Job economics</summary><div class="secbody"><div class="econ">${econ("cons")}${econ("bench")}</div></div></details>
+  <details class="sec" open><summary>Plan</summary><div class="secbody"><div class="grid">
+    <label class="f">TreeROI plan on the report<select id="tier" data-k="tier">${opt([["auto","Pick from revenue"],...TIERS.map(t=>[String(t.price),`${t.name}, ${money(t.price)}/mo`])],S.tier)}</select></label>
+  </div><p class="note" style="margin:0">“Pick from revenue” uses Starter under $1M, Growth up to $3M, Scale above. Edit the breakpoints in the code if yours differ.</p></div></details>
+  <details class="sec" open><summary>Monkeyman’s results</summary><div class="secbody">
+    <p class="note" style="margin:0">One real before-and-after line per area. Empty lines are left off the report.</p>
+    ${[["google","Showing up on Google","e.g. Map spot 1 for tree removal Lake Oswego in 5 months; leads from 18 to 64 a month"],["reviews","Reviews","e.g. From 40 to 400+ reviews in 3 years by asking at every invoice"],["website","Website","e.g. Phone load time from 6s to 1.8s; form leads up 2×"],["ops","Operations","e.g. Close rate held at 66% with itemized estimates and 2-day follow-up"]]
+      .map(([k,l,ph])=>`<label class="f">${l}<textarea id="proof-${k}" data-k="proof.${k}" placeholder="${esc(ph)}">${esc(S.proof[k])}</textarea></label>`).join("")}
+  </div></details>
+  <details class="sec" open><summary>Signature and booking</summary><div class="secbody"><div class="grid">${fText("chris.name","Name")}${fText("chris.booking","Calendar booking link","Calendly, Google Calendar…","url",'placeholder="https://"')}${fText("chris.phone","Phone to show","optional")}${fText("chris.gift","Gift value on the report","$","number",'min="0" step="5000"')}</div><label class="f">Line under the name<textarea id="chris-line" data-k="chris.line">${esc(S.chris.line)}</textarea></label></div></details>
+  <details class="sec"><summary>Model assumptions</summary><div class="secbody">
+    <p class="note" style="margin:0">Share of searchers who click each result, and share of clicks that become a lead. Tune these with Monkeyman’s call and form data.</p>
+    <div class="grid">${fText("model.s1","Map spot 1 clicks","%","number")}${fText("model.s2","Map spot 2","%","number")}${fText("model.s3","Map spot 3","%","number")}${fText("model.sOut","Below top 3","%","number")}${fText("model.organic","Page-1 result","%","number")}${fText("model.ai","AI answer mention","%","number")}${fText("model.c2l","Clicks that call or send a form","%","number")}</div>
+  </div></details>
+  <details class="sec"><summary>Data for developers</summary><div class="secbody">
+    <p class="note" style="margin:0">The inputs and computed results as JSON. This is the shape the report generator should produce and consume.</p>
+    <div class="btnrow"><button class="btn" data-act="copyjson">Copy JSON</button><button class="btn" data-act="reset">Reset all to example</button></div>
+    <pre class="json" id="jsonout" tabindex="0"></pre>
+  </div></details>`;
+  document.getElementById("jsonout").textContent=JSON.stringify(exportData(),null,2);
+}
+function exportData(){const R=compute();const r2=x=>Math.round(x*100)/100;
+  return {inputs:S,results:{currentLeadsPerMonth:r2(R.curLeads),totals:Object.fromEntries(Object.entries(R.T).map(([k,v])=>[k,r2(v)])),plan:R.tier,breakEvenLeads:{cautious:r2(R.be.cons),benchmark:r2(R.be.bench)},
+    opportunities:R.opps.map(o=>({id:o.id,group:o.group,owner:o.owner,when:o.when,optional:!!o.optional,title:o.title,saw:o.saw,leads:[r2(o.lo),r2(o.hi)],jobs:[r2(o.jobsLo),r2(o.jobsHi)],revenue:[Math.round(o.revLo),Math.round(o.revHi)],grossProfit:[Math.round(o.gpLo),Math.round(o.gpHi)]})),
+    wins:R.wins,callQuestions:R.asks,notChecked:R.notChecked,preSendChecks:checks(R)}}}
+
+/* ===================== Wiring ===================== */
+let tab="audit";
+function renderSms(){}
+function renderReports(){const v=document.getElementById("view-reports");v.innerHTML='<p class="note">Loading…</p>';
+  fetch("/api/reports").then(r=>r.json()).then(l=>{v.innerHTML=`<div class="checks ok"><h3>Generated reports (${l.length} files)</h3>`+(l.length?`<ul>${l.map(f=>`<li><a href="${f.url}" target="_blank">${esc(f.name)}</a> <span class="note">${f.when}</span></li>`).join("")}</ul>`:"<p>Nothing built yet. Build one from the Report tab.</p>")+"</div>"}).catch(()=>{v.innerHTML="<p>Could not load the list.</p>"})}
+function render(){({audit:renderAudit,report:renderReport,reports:renderReports,sms:renderSms,settings:renderSettings})[tab]()}
+function showTab(t){tab=t;document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===t));
+  ["audit","report","sms","reports","settings"].forEach(v=>document.getElementById("view-"+v).hidden=v!==t);render();window.scrollTo(0,0)}
+document.querySelector("nav.tabs").addEventListener("click",e=>{const b=e.target.closest("button[data-tab]");if(b)showTab(b.dataset.tab)});
+
+const NUMERIC=/(searches|reviews|rating|spots|count|new12|replied|lcp|annualRevenue|knownLeads|nearbySearches|cityPages|close|ticket|margin|model\.)/;
+document.querySelector("main").addEventListener("change",e=>{
+  const el=e.target.closest("[data-k]");if(!el)return;const p=el.dataset.k;
+  let v=el.type==="checkbox"?el.checked:el.value;
+  if(el.type==="number"||(NUMERIC.test(p)&&el.tagName==="INPUT"&&el.type!=="text"&&el.type!=="checkbox"))v=num(v);
+  set(p,v);save();
+  // keep focus position: re-render only sections that show derived values
+  const keep=document.activeElement&&document.activeElement.id;render();
+  if(keep){const n=document.getElementById(keep);if(n)n.focus()}
+});
+document.querySelector("main").addEventListener("click",e=>{
+  const rv=e.target.closest("[data-rview]");if(rv){S.rview=rv.dataset.rview;save();render();return}
+  const a=e.target.closest("[data-act],[data-add],[data-del]");if(!a)return;
+  if(a.dataset.add==="keywords") S.keywords.push({kw:"",type:"core",searches:null,map:"nc",page1:"nc",ai:"nc"});
+  if(a.dataset.add==="competitors") S.competitors.push({name:"",reviews:null,rating:null,spots:null});
+  if(a.dataset.del){const [k,i]=a.dataset.del.split(".");S[k].splice(+i,1)}
+  const act=a.dataset.act;
+  if(act==="example"||act==="reset"){const keep={econ:S.econ,proof:S.proof,chris:S.chris,model:S.model,tier:S.tier};S=clone(EXAMPLE);if(act==="example")Object.assign(S,keep)}
+  if(act==="clear"){const keep={econ:S.econ,proof:S.proof,chris:S.chris,model:S.model,tier:"auto"};
+    S=clone(EXAMPLE);Object.assign(S,keep);
+    S.biz={company:"",gbpName:"",owner:"",city:"",state:"",date:new Date().toISOString().slice(0,10),website:"",annualRevenue:null,knownLeads:null};
+    S.volumesVerified=false;S.keywords=["tree removal","tree trimming","tree service","emergency tree removal","crane tree removal"].map((kw,i)=>({kw,type:i===3?"emergency":i===4?"crane":"core",searches:null,map:"nc",page1:"nc",ai:"nc"}));
+    S.nearbySearches=null;S.cityPages=null;S.reviews={count:null,rating:null,new12:null,replied:null};S.competitors=[{name:"",reviews:null,rating:null,spots:null}];
+    Object.keys(S.web).forEach(k=>S.web[k]=k==="lcp"?null:"nc");Object.keys(S.gbp).forEach(k=>S.gbp[k]="nc");Object.keys(S.paid).forEach(k=>S.paid[k]="nc");Object.keys(S.ops).forEach(k=>S.ops[k]="ask")}
+  if(act==="toReport"){showTab("report");return}
+  if(act==="copyjson"){const t=document.getElementById("jsonout").textContent;
+    navigator.clipboard.writeText(t).then(()=>{a.textContent="Copied"}).catch(()=>{const r=document.createRange();r.selectNodeContents(document.getElementById("jsonout"));const s=getSelection();s.removeAllRanges();s.addRange(r);a.textContent="Selected, press copy"});return}
+  if(act||a.dataset.add||a.dataset.del){save();render()}
+});
+render();
+</script>
+
+<script>
+/* ===================== TreeROI server additions (not part of Chris's page) =====================
+   1. "Fetch from DataForSEO" panel on the Audit tab: fills the audit from the live checks.
+   2. The Report tab shows the final report in the shared design (rendered by the server), with a Build report button. */
+(function(){
+  const BOOK="https://treeroi.com/book-a-call";
+  if(!(S.chris.booking||"").trim()){S.chris.booking=BOOK;save()}
+  const DATA=["biz","volumesVerified","keywords","nearbySearches","cityPages","reviews","competitors","web","gbp","paid","ops","evidence"];
+  const post=(path,body)=>fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}).then(async r=>{
+    if(r.redirected&&/login/.test(r.url)){location.href="/login";throw new Error("Log in again")}
+    const j=await r.json().catch(()=>({error:"Server error"}));if(!r.ok)throw new Error(j.error||"Failed");return j});
+  let spend=true;
+
+  const _ra=renderAudit;
+  renderAudit=function(){
+    _ra();
+    const sec=document.querySelector("#view-audit details.sec");  // the Business section: add the website field it lacks, then the fetch button under it
+    sec.querySelector(".grid").insertAdjacentHTML("beforeend",fText("biz.website","Website","used for the site and speed checks")+fText("biz.phone","Phone","for your call list only, never put in a report","tel")+fText("biz.email","Email","private, never put in a report","email")+
+      `<label class="f" style="flex-direction:row;display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="p-skipsite" ${S.biz.skipSite?"checked":""} style="width:auto"> Website not checked <span class="hint">unsafe or not loading: the site is never opened</span></label>`);
+    document.querySelector("#view-audit .intro").insertAdjacentHTML("afterend",`
+    <div class="checks ok"><h3>Update an existing report</h3>
+      <div class="btnrow" style="align-items:center"><select id="savedsel" style="width:auto;max-width:100%"><option value="">Saved reports on this computer…</option>${(saved||[]).map(r=>`<option value="${esc(r.id)}">${esc(r.label)}</option>`).join("")}</select>
+        <button class="btn" data-xact="loadsaved">Load</button><label class="btn" style="cursor:pointer">Open a report file…<input id="openfile" type="file" accept=".html" hidden></label><span class="note" id="loadmsg" role="status"></span></div>
+      <p class="note" style="margin:6px 0 0;color:var(--ink)">Every report file keeps its audit and the evidence behind it, encrypted inside. Load it and the audit comes back as it was.</p></div>`);
+    sec.insertAdjacentHTML("afterend",`
+    <div class="checks ok" id="fetchsec"><h3>Get the data</h3>
+      <p class="note" style="margin:0 0 10px;color:var(--ink)">Fill in the company, owner, city, state and website above. <strong>Build new report</strong> fetches everything fresh: search volumes, map spots, page 1, AI answers, reviews, competitors, speed, site checks and Facebook ads. <strong>Get missing data</strong> keeps everything already saved and fetches only what was not checked, failed, or is a new check. What cannot be seen stays “Not checked” or “Ask on call”.</p>
+      <label class="f" style="flex-direction:row;display:flex;align-items:center;gap:8px;font-weight:500;margin-bottom:10px"><input type="checkbox" id="p-spend" ${spend?"checked":""} style="width:auto"> Run live checks (a fresh report costs about $0.35 of DataForSEO credit, including ChatGPT and Claude; missing data costs only what it has to fetch). Untick to use only results already saved.</label>
+      <div class="btnrow"><button class="btn primary" id="fetchbtn" data-xact="fetch" data-fresh="1">Build new report</button><button class="btn" id="gapbtn" data-xact="fetch" data-fresh="0">Get missing data</button><button class="btn" id="stopbtn" data-xact="stop" disabled title="Stops a running Build new report or Get missing data. Finished checks stay saved.">Stop the build</button><button class="btn" data-xact="owner" title="Asks Google AI Mode who owns it (one DataForSEO search, about $0.004)">Find owner</button><span class="note" id="fetchmsg" role="status"></span></div><div id="fetchprog" aria-live="polite"></div></div>`);
+    const h1=document.querySelector("#view-audit .intro h1");if(h1)h1.insertAdjacentHTML("beforeend",` <span id="dfsbal" style="font-size:13px;font-weight:500;margin-left:12px;opacity:.8"></span>`);paintBal();
+    paintProgress();
+    if(fp&&fp.running){document.querySelectorAll("#fetchsec [data-xact=fetch]").forEach(x=>x.disabled=true);const sb=document.getElementById("stopbtn");if(sb)sb.disabled=false}
+    document.getElementById("view-audit").insertAdjacentHTML("beforeend",`<details class="sec"><summary>Where this data came from <span class="count">saved inside every report</span></summary><div class="secbody">${evHtml()}</div></details>`);
+  };
+  /* live progress while a fetch runs: each check ticks off, the current one spins with its detail, and a timer keeps counting between polls */
+  let balTxt="";const paintBal=()=>{const b=document.getElementById("dfsbal");if(b)b.textContent=balTxt?"DataForSEO balance: "+balTxt:""};
+  const loadBal=()=>fetch("/api/balance").then(r=>r.json()).then(j=>{balTxt=j.balance!=null?"$"+j.balance.toFixed(2)+" left":"unavailable";paintBal()}).catch(()=>{});loadBal();
+  let curJob=null;  // the fetch that is running, so Stop can name it
+  let fp=null;  // {steps,done,current,detail,elapsed,at}
+  const mmss=n=>Math.floor(n/60)+":"+String(n%60).padStart(2,"0");
+  function paintProgress(){
+    const el=document.getElementById("fetchprog");if(!el||!fp)return;
+    const secs=fp.elapsed+Math.round((Date.now()-fp.at)/1000);
+    el.innerHTML=`<style>@keyframes trspin{to{transform:rotate(360deg)}}@keyframes trpulse{50%{opacity:.35}}</style>
+      <div style="display:flex;align-items:center;gap:10px;margin:12px 0 8px"><b>Working</b><span class="note">${mmss(secs)} so far. Keep this page open; a full fetch takes a few minutes.</span></div>
+      <ul style="list-style:none;margin:0;padding:0;display:grid;gap:6px">${fp.steps.map(s=>{const d=fp.done.includes(s.id),c=fp.current===s.id;
+        const icon=d?`<span style="color:var(--green);font-weight:700;width:18px;text-align:center">✓</span>`:c?`<span style="width:14px;height:14px;margin:0 2px;border:2px solid var(--green);border-top-color:transparent;border-radius:50%;display:inline-block;animation:trspin .8s linear infinite"></span>`:`<span style="color:var(--muted);width:18px;text-align:center">○</span>`;
+        return `<li style="display:flex;gap:10px;align-items:flex-start;${d||c?"":"color:var(--muted);"}">${icon}<div><div style="${c?"font-weight:600;":""}">${esc(s.label)}</div>${c&&fp.detail?`<div class="note" style="animation:trpulse 1.6s ease-in-out infinite">${esc(fp.detail)}…</div>`:""}</div></li>`}).join("")}</ul>`}
+  setInterval(()=>{if(fp&&fp.running)paintProgress()},1000);
+  function evHtml(){
+    const E=S.evidence;if(!E)return `<p class="note" style="margin:0">Nothing saved yet. After you fetch, the website, Google listing, searches and market check that were used are kept here, and inside every report you build.</p>`;
+    const tr=(k,v)=>v==null||v===""?"":`<tr><th scope="row" style="width:34%">${k}</th><td>${v}</td></tr>`;
+    const tbl=rows=>`<div class="tablewrap"><table><tbody>${rows.join("")}</tbody></table></div>`;
+    const yn=v=>v==null?"—":v?"Yes":"No", W=E.website||{}, PS=E.pagespeed||{}, G=E.google_profile||{}, A=E.facebook_ads||{}, M=E.market||{};
+    const link=(u,t)=>u?`<a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--green)">${esc(t||u)}</a>`:"";
+    const H=t=>`<h3 style="font-size:14px">${t}</h3>`;
+    let out=`<p class="note" style="margin:0">Collected ${esc(E.collected_at||"")}${E.location?` for “${esc(E.location.location_name)}” (location ${esc(E.location.location_code)})`:""}.</p>`;
+    out+=H("Website")+tbl([tr("Address checked",link(W.url)),tr("Home page heading",esc((W.h1_text||"").replace(/&amp;/g,"&"))),tr("Opens on a phone",W.load_seconds_mobile!=null?W.load_seconds_mobile+" s":""),tr("Opens on a computer",W.load_seconds_desktop!=null?W.load_seconds_desktop+" s":""),
+      tr("Tap-to-call",yn(W.tap_to_call)),tr("Quote form",esc(W.form_state||"")),tr("Online booking",yn(W.online_booking)),tr("License or insurance shown",yn(W.trust_details)),tr("Crane or emergency page",yn(W.crane_or_emergency_page)),tr("Local business markup",yn(W.schema_markup)),tr("Site check",W.checked===false?"Not checked: "+esc(W.error||""):"")]);
+    out+=H("Google speed test (phone)")+tbl([tr("Score",PS.score!=null?PS.score+" of 100":""),tr("Main content shows after",PS.lcp_s!=null?PS.lcp_s+" s":""),tr("Blocking time",PS.tbt_ms!=null?PS.tbt_ms+" ms":""),tr("Test",PS.checked===false?"Not checked: "+esc(PS.error||""):"")]);
+    out+=H("Google Maps listing")+tbl([tr("Address",esc(G.address||"")),tr("Rating",G.rating!=null?G.rating+" stars from "+G.review_count+" reviews":""),tr("New reviews, last 12 months",G.reviews_last_12_months!=null?G.reviews_last_12_months+(G.reviews_last_12_months_is_minimum?" or more":""):""),tr("Replies on the 10 newest",G.owner_replies_in_newest_10),tr("Hours and address listed",G.hours_present!=null?yn(G.hours_present)+" / "+yn(G.address_present):""),tr("Open 24/7",yn(G.open_24_7)),tr("Listing",link(G.maps_url,"Open in Google Maps")),tr("Listing ID",esc(G.place_id||"")),tr("Lookup",G.checked===false?"Not checked: "+esc(G.error||""):"")]);
+    out+=H("Searches checked")+`<div class="tablewrap"><table><thead><tr><th>Search</th><th>Your map spot</th><th>Page 1</th><th>In AI answer</th><th>Top 3 on the map</th></tr></thead><tbody>${(E.searches||[]).map(r=>`<tr><td>${esc(r.query)}<div class="note">${esc(r.checked_at||"")}</div></td><td>${r.checked?(r.maps_position?"Spot "+r.maps_position:"Not in top 20"):"Not checked"}</td><td>${r.checked?yn(r.organic_page1):"—"}</td><td>${r.checked?((a=>a&&a.checked?(a.shown?yn(a.names_lead):"No AI answer shown"):yn(r.ai_overview_names_lead))((E.ai_search&&E.ai_search.terms||[]).find(t=>t.query===r.query))):"—"}</td><td>${esc((r.map_leaders||[]).join(", "))}</td></tr>`).join("")}</tbody></table></div>`;
+    out+=H("AI search (Google’s AI answers)")+(E.ai_search&&E.ai_search.checked?`<p class="note" style="margin:0 0 6px">Google showed an AI answer on ${E.ai_search.shown} of ${E.ai_search.total} searches and named this business on ${E.ai_search.names_lead}. A search with no AI answer is not counted as a miss. AI answers come and go, so this is a snapshot of ${esc(E.collected_at||"the day it was checked")}.</p><div class="tablewrap"><table><thead><tr><th>Search</th><th>AI answer shown</th><th>Names this business</th><th>Names instead</th><th>Sites it quotes</th></tr></thead><tbody>${E.ai_search.terms.map(t=>`<tr><td>${esc(t.query||"")}</td><td>${t.checked?yn(t.shown):"Not checked"}</td><td>${t.checked&&t.shown?yn(t.names_lead):"—"}</td><td>${esc((t.named||[]).join(", "))}</td><td>${esc((t.sources||[]).join(", "))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Not run yet for this business. Press Get missing data (it uses the saved search results, so it costs nothing extra).</p>`);
+    out+=H("ChatGPT and Claude (what they recommend)")+(E.llm_search&&E.llm_search.checked?`<p class="note" style="margin:0 0 6px">The biggest searches put to ChatGPT (${esc((E.llm_search.models||{}).chatgpt||"")}) and Claude (${esc((E.llm_search.models||{}).claude||"")}) with web search on. ChatGPT named this business on ${E.llm_search.summary.chatgpt.names_lead} of ${E.llm_search.summary.chatgpt.asked} questions, Claude on ${E.llm_search.summary.claude.names_lead} of ${E.llm_search.summary.claude.asked}. These are the tools’ own answers, not facts: use them to see how the business looks to AI.</p><div class="tablewrap"><table><thead><tr><th>Search</th><th>Tool</th><th>Names this business</th><th>Recommends instead</th><th>Sites it read</th></tr></thead><tbody>${E.llm_search.terms.map(t=>["chatgpt","claude"].map(p=>{const x=t[p];return `<tr><td>${esc(t.keyword)}</td><td>${p==="chatgpt"?"ChatGPT":"Claude"}</td><td>${x.checked?yn(x.names_lead):"Not checked"}</td><td>${x.checked?esc((x.recommends||[]).join(", ")):esc(x.error||"")}</td><td>${x.checked?esc((x.sources||[]).join(", ")):""}</td></tr>`}).join("")).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Not run yet for this business. Press Get missing data (about $0.14).</p>`);
+    out+=H("How often people ask AI tools (AI search volume)")+(E.ai_demand&&E.ai_demand.checked?`<p class="note" style="margin:0 0 6px">${esc(E.ai_demand.location)} level (DataForSEO has no city figure). Last month, and the 12 months shown oldest to newest.</p><div class="tablewrap"><table><thead><tr><th>Search</th><th>Last month</th><th>Peak month</th><th>12 months</th></tr></thead><tbody>${Object.entries(E.ai_demand.keywords).sort((a,b)=>(b[1].volume||0)-(a[1].volume||0)).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.volume==null?"—":v.volume.toLocaleString()}</td><td>${(v.months&&v.months.length)?Math.max(...v.months.filter(m=>m!=null)).toLocaleString():"—"}</td><td>${esc((v.months||[]).join(", "))}</td></tr>`).join("")}</tbody></table></div>`:`<p class="note" style="margin:0">Not run yet for this business. Press Get missing data (about 1 cent).</p>`);
+    if(E.volume)out+=H("Monthly searches (Google Ads data)")+tbl(Object.entries(E.volume).map(([k,v])=>tr(esc(k),v==null?"—":v)));
+    out+=H("Facebook ads")+tbl([tr("Running ads",A.checked?yn(A.facebook_ads_active):"Not checked"+(A.error?": "+esc(A.error):"")),tr("Advertiser seen",esc((A.advertisers_seen||[]).join(", "))),tr("Ads found",A.ads_found)]);
+    const D=E.demand||{},PM=E.paid_market||{},BM=E.benchmark||{},TH=E.review_themes||{},nc=(o)=>`<p class="note" style="margin:0">Not checked${o&&o.error?": "+esc(o.error):"."}</p>`;
+    out+=H("Demand through the year (Google Ads keyword data)");
+    out+=D.checked&&D.months&&D.months.length?`<div class="tablewrap"><table><thead><tr>${D.months.map(m=>`<th>${esc(m.month.slice(0,3))}</th>`).join("")}</tr></thead><tbody><tr>${D.months.map(m=>`<td class="num">${m.volume}</td>`).join("")}</tr></tbody></table></div>`
+      +tbl([tr("Busiest month",D.peak?esc(D.peak.month)+` (${D.peak.vs_avg_pct>0?"+":""}${D.peak.vs_avg_pct}% on the average)`:""),tr("Quietest month",D.low?esc(D.low.month)+` (${D.low.vs_avg_pct}% on the average)`:""),tr("Share of the year in the 3 busiest months",D.top3_share_pct!=null?D.top3_share_pct+"%":""),
+        tr("Average cost per click",D.avg_cpc!=null?"$"+D.avg_cpc:""),tr("If every search were an ad click",D.search_value_month!=null?money(D.search_value_month)+" a month":"")]):nc(D);
+    out+=H("Ads and Local Services Ads on the biggest searches")+(PM.checked?tbl([tr("Searches looked at",esc((PM.searches||[]).map(x=>x.query).join("; "))),tr("Client seen in ads",yn(PM.client_runs_ads)),tr("Local Services Ads shown",yn(PM.lsa_present)),tr("Client listed in them",PM.lsa_present?yn(PM.client_in_lsa):""),
+      tr("Other advertisers",esc((PM.advertisers||[]).map(a=>a.title||a.domain).join(", ")||"none seen"))]):nc(PM));
+    out+=H("Questions people ask, and related searches")+(PM.checked&&((PM.questions||[]).length||(PM.related||[]).length)?tbl([tr("People also ask",esc((PM.questions||[]).join(" · "))),tr("Related searches",esc((PM.related||[]).join(" · ")))]):nc(PM));
+    out+=H("Wider market: the Maps top 20")+(BM.checked?tbl([tr("Search",esc(BM.query)),tr("Listings",BM.listings),tr("Median reviews (all / top 10)",BM.median_reviews+" / "+BM.top10_median_reviews),tr("Median rating",BM.median_rating),tr("Client",BM.client_rank?`spot ${BM.client_rank}, ${BM.client_reviews} reviews, more than ${BM.client_beats_pct}% of listings`:"not in these results")]):nc(BM));
+    out+=H("What customers say")+(TH.checked?tbl([tr("Reviews read",TH.reviews_read),tr("Praised",esc((TH.praise||[]).join(" · "))),tr("Raised as issues",esc((TH.complaints||[]).join(" · ")||"none")),tr("Summary",esc(TH.summary||""))]):nc(TH));
+    out+=H("Market check (DataForSEO Labs)");
+    if(M.checked){const R=compute(),c2l=(num(S.model.c2l)||0)/100,lo=0.5*M.gap_visits*c2l,hi=M.gap_visits*c2l;
+      out+=tbl([tr("Visits a month to your site from these searches",M.client_visits+(M.client_found?"":" (not among the top sites)")),...(M.leaders||[]).map((l,i)=>tr(i?"":"Best local competitors",`${esc(l.domain)}: about ${l.visits} visits a month, avg position ${l.avg_position!=null?Math.round(l.avg_position*10)/10:"—"}`)),
+        tr("Gap to the best competitor",M.gap_visits+" visits a month"),tr("Extra leads a month if you close half to all of the gap",`${leadsTxt(lo,hi)} (at ${S.model.c2l}% of visits becoming a lead)`),
+        tr("Worth about",`${money(lo*R.E.cons.close*R.E.cons.ticket)}–${money(hi*R.E.bench.close*R.E.bench.ticket)} a month in new work`),tr("This report's own estimate",`${leadsTxt(R.T.leadsLo,R.T.leadsHi)} leads, ${money(R.T.revLo)}–${money(R.T.revHi)} a month`)]);
+      out+=`<p class="note" style="margin:0">A second opinion, not used in the report's numbers. Compare it with the estimate above.</p>`}
+    else out+=`<p class="note" style="margin:0">Not checked${M.error?": "+esc(M.error):"."}</p>`;
+    out+=`<p class="note" style="margin:0">Sources: ${(E.sources||[]).map(esc).join("; ")}.</p>`;
+    return out;
+  }
+  let saved=null;const loadSaved=()=>fetch("/api/audits").then(r=>r.ok?r.json():[]).then(l=>{saved=l;if(tab==="audit")render()}).catch(()=>{});loadSaved();  // also called after a fetch or a build, so the list is never stale
+  const adopt=d=>{const m=Object.assign(clone(EXAMPLE),d);m.chris=Object.assign(clone(EXAMPLE.chris),d.chris||{});S=m;save();render();
+    const el=document.getElementById("loadmsg");if(el)el.textContent="Loaded "+(S.biz.company||"report")+". Update anything, or fetch again."};
+  renderReports=function(){const v=document.getElementById("view-reports");v.innerHTML='<p class="note">Loading…</p>';
+    fetch("/api/reports").then(r=>r.json()).then(l=>{v.innerHTML=`<div class="checks ok"><h3>Generated reports (${l.length} files)</h3><p class="note" id="repmsg" role="status">Open shows the file. Edit in builder loads a report built by this tool back into the Audit tab.</p>`+(l.length?`<ul>${l.map((f,i)=>`<li><a href="${f.url}" target="_blank">${esc(f.name)}</a> <span class="note">${f.when}</span>${f.name.endsWith(".html")?` <button class="btn" data-xact="repedit" data-i="${i}">Edit in builder</button>`:""}</li>`).join("")}</ul>`:"<p>Nothing built yet. Build one from the Report tab.</p>")+"</div>";
+      v._list=l}).catch(()=>{v.innerHTML="<p>Could not load the list.</p>"})};
+  let smsOut=null,smsDef=null;
+  renderSms=function(){const v=document.getElementById("view-sms"),slug=(S.biz.company||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    const go=()=>{const link=(v._link!==undefined?v._link:smsDef.base+slug+"-client");
+      v.innerHTML=`<div class="checks ok"><h3>Text message for ${esc(S.biz.company||"this business")}</h3>
+        <p class="note" style="margin:0 0 10px;color:var(--ink)">Written from this audit's measured numbers. Owner: <strong>${esc(S.biz.owner||"(none, add it on the Audit tab)")}</strong>. Check the link is where you uploaded the report.</p>
+        <label class="f">Report link<input id="sms-link" value="${esc(link)}"></label>
+        <label class="f">What you know about them <span class="hint">optional, true things only, e.g. “just launched a new website, looks great”. Used as the opening compliment.</span><input id="sms-note" value="${esc(v._note||"")}"></label>
+        <div class="btnrow"><button class="btn primary" data-xact="smsgen" id="smsbtn">Generate SMS</button><span class="note" id="smsmsg" role="status"></span></div></div><div id="smsout"></div>`;
+      if(smsOut)paintSms()};
+    if(smsDef)go();else fetch("/api/sms-defaults").then(r=>r.json()).then(d=>{smsDef=d;go()})};
+  function paintSms(){document.getElementById("smsout").innerHTML=smsOut.options.map((t,i)=>`<div class="checks"><textarea data-smsedit="${i}" rows="4" style="width:100%;margin:0 0 8px;font-size:15px;line-height:1.4">${esc(t)}</textarea><div class="btnrow" style="align-items:center"><button class="btn" data-xact="smscopy" data-i="${i}">Copy</button><span class="note" id="smscount-${i}">${t.length} characters</span><span class="note">Edit the text as you like, then Copy.</span></div></div>`).join("")+`<p class="note">Facts it could use: ${esc(smsOut.facts.positives.concat(smsOut.facts.gaps).join("; ")||"none")}.${smsOut.facts.focus?` Focus: ${esc(smsOut.facts.focus.kind)}.`:""}${smsOut.facts.rival?` Compared with: ${esc(smsOut.facts.rival)}.`:""}</p>`}
+  document.getElementById("view-sms").addEventListener("input",e=>{  // typing in a text: keep the edit, so Copy and a tab switch use it, and update its length
+    const i=e.target.dataset&&e.target.dataset.smsedit;if(i===undefined)return;
+    smsOut.options[i]=e.target.value;document.getElementById("smscount-"+i).textContent=e.target.value.length+" characters"});
+  document.getElementById("view-sms").addEventListener("click",async e=>{
+    const v=document.getElementById("view-sms"),c=e.target.closest("[data-xact=smscopy]");
+    if(c){try{await navigator.clipboard.writeText(smsOut.options[c.dataset.i]);c.textContent="Copied"}catch(x){c.textContent="Select and copy by hand"}return}
+    if(!e.target.closest("[data-xact=smsgen]"))return;
+    const btn=document.getElementById("smsbtn"),msg=document.getElementById("smsmsg");v._link=document.getElementById("sms-link").value.trim();v._note=document.getElementById("sms-note").value.trim();btn.disabled=true;msg.textContent="Writing…";
+    try{smsOut=await post("/api/sms",{S,link:v._link,sender:smsDef.sender,note:v._note});msg.textContent="";paintSms()}catch(err){msg.textContent="Could not write: "+err.message}btn.disabled=false});
+  document.getElementById("view-reports").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-xact=repedit]");if(!b)return;const f=document.getElementById("view-reports")._list[b.dataset.i],msg=document.getElementById("repmsg");
+    try{const d=await post("/api/open",{html:await (await fetch(f.url)).text()});adopt(d);showTab("audit")}catch(err){msg.textContent=f.name+": "+err.message}});
+  document.getElementById("view-audit").addEventListener("change",e=>{  // capture phase: runs before the page saves the value, so what is saved already has https://
+    const t=e.target;if(t.id!=="biz-website")return;
+    const v=t.value.trim();if(v&&!/^https?:\/\//i.test(v))t.value="https://"+v.replace(/^\/+/,"")},true);
+  document.getElementById("view-audit").addEventListener("change",async e=>{
+    if(e.target.id==="p-spend")spend=e.target.checked;
+    if(e.target.id==="p-skipsite"){S.biz.skipSite=e.target.checked;save()}
+    if(e.target.id==="openfile"&&e.target.files[0]){const txt=await e.target.files[0].text();
+      try{adopt(await post("/api/open",{html:txt}))}catch(err){document.getElementById("loadmsg").textContent=err.message}}});
+  document.getElementById("view-audit").addEventListener("click",async e=>{
+    if(e.target.closest("[data-xact=loadsaved]")){const id=document.getElementById("savedsel").value;if(!id)return;
+      try{adopt(await (await fetch("/api/audit/"+encodeURIComponent(id))).json())}catch(err){document.getElementById("loadmsg").textContent="Could not load that report."}return}
+    if(e.target.closest("[data-xact=owner]")){const B=S.biz,msg=document.getElementById("fetchmsg");msg.textContent="Asking Google who owns it…";
+      try{const o=await post("/api/owner",{name:B.company,city:B.city,state:B.state});
+        if(!o.checked)msg.textContent="Not checked: "+(o.error||"no answer");
+        else if(!o.owner_name)msg.textContent="Not found. Google's answer did not clearly name an owner. Type the name yourself.";
+        else{msg.innerHTML=`Found: <strong>${esc(o.owner_name)}</strong> (check it${o.source_url?`: <a href="${esc(o.source_url)}" target="_blank">${esc(o.source_title||"source")}</a>`:""}). ${B.owner?"The owner box already has a name, so it was not changed.":"Filled in the first name."}`;
+          if(!B.owner){B.owner=o.owner_name.split(/\s+/)[0];save();render()}}}
+      catch(err){msg.textContent="Could not check: "+err.message}return}
+    if(e.target.closest("[data-xact=stop]")){const sm=document.getElementById("fetchmsg");if(!curJob)return;sm.textContent="Stopping after the check that is running…";e.target.closest("button").disabled=true;try{await post("/api/audit-job/"+curJob+"/stop",{})}catch(err){sm.textContent="Could not stop: "+err.message}return}
+    const fb=e.target.closest("[data-xact=fetch]");if(!fb)return;
+    const fresh=fb.dataset.fresh==="1",msg=document.getElementById("fetchmsg"),B=S.biz,btns=[...document.querySelectorAll("#fetchsec [data-xact=fetch]")];
+    if(!(B.company&&(B.website||B.skipSite)&&B.city&&B.state)){msg.textContent="Fill in company, website, city and state above first (or tick “Website not checked”).";return}
+    if(fresh&&!spend){msg.textContent="Build new report needs “Run live checks” ticked. To use only saved results, press Get missing data.";return}
+    if(fresh){let L={};try{L=await (await fetch("/api/lead?name="+encodeURIComponent(B.company))).json()}catch(e){}  // already paid for? make sure a fresh start is meant
+      if(L.saved_at&&!confirm(B.company+" was already fetched on "+L.saved_at.slice(0,10)+".\n\nOK = start fresh and fetch everything again (about $0.20).\nCancel = keep what is saved. Use Get missing data to fill only the gaps.")){return}}
+    btns.forEach(x=>x.disabled=true);document.getElementById("stopbtn").disabled=false;msg.textContent="";
+    try{const {job}=await post("/api/audit-job",{name:B.company,url:B.website,city:B.city,state:B.state,owner:B.owner,spend,skip_site:!!B.skipSite,fresh});
+      let d=null;curJob=job;fp={steps:[],done:[],current:null,detail:"Starting",elapsed:0,at:Date.now(),running:true};paintProgress();
+      while(!d){await new Promise(r=>setTimeout(r,1000));
+        let j;try{j=await (await fetch("/api/audit-job/"+job)).json()}catch(e){continue}  // a dropped poll is retried; the fetch keeps running on the server
+        if(j.error&&j.state!=="error")throw new Error(j.error);
+        if(j.state==="error")throw new Error(j.error);
+        if(j.state==="stopped")throw new Error("__stopped");
+        fp={steps:j.steps,done:j.done,current:j.current,detail:j.detail,elapsed:j.elapsed,at:Date.now(),running:true};paintProgress();
+        if(j.state==="done")d=j.result}
+      fp=null;curJob=null;
+      const keep={gbpName:B.gbpName,annualRevenue:B.annualRevenue,knownLeads:B.knownLeads,skipSite:B.skipSite,phone:B.phone,email:B.email};
+      DATA.forEach(k=>{S[k]=d[k]});Object.assign(S.biz,keep);save();render();loadSaved();loadBal();
+      const E=d.evidence||{},miss=[],chk=(o,l)=>{if(o&&o.checked===false)miss.push(l)};
+      if(!B.skipSite){chk(E.website,"website check");chk(E.pagespeed,"phone speed")}
+      if(!E.ai_search||E.ai_search.checked===false)miss.push("AI search analysis");
+      if(!E.llm_search||E.llm_search.checked===false)miss.push("ChatGPT and Claude answers");
+      if(!E.ai_demand||E.ai_demand.checked===false)miss.push("AI search volume");
+      chk(E.google_profile,"Google listing and reviews");chk(E.facebook_ads,"Facebook ads");chk(E.review_themes,"review themes");chk(E.demand,"search demand");chk(E.paid_market,"ads check");chk(E.benchmark,"Maps top 20");chk(E.market,"competitor traffic");
+      const bad=(E.searches||[]).filter(x=>!x.checked).length;if(bad)miss.push(bad+(bad>1?" searches":" search")+" not ranked");
+      document.getElementById("fetchmsg").textContent="Done. The audit below is filled in. "+(miss.length?"Still not checked: "+miss.join(", ")+". Press Get missing data to try those again.":"Nothing is missing.");}
+    catch(err){fp=null;curJob=null;const pe=document.getElementById("fetchprog");if(pe)pe.innerHTML="";btns.forEach(x=>x.disabled=false);document.getElementById("stopbtn").disabled=true;loadBal();if(err.message==="__stopped"){msg.textContent="Stopped. Nothing was changed in the audit. Press Get missing data to carry on later: the checks that finished are saved and are not paid for again.";return}msg.textContent="Could not fetch: "+(err instanceof TypeError?"the browser could not reach the builder. An ad blocker or privacy extension may be blocking it: allow 127.0.0.1:8100 and try again.":err.message)}
+  });
+
+  /* Report tab: the server renders the final report; the toolbar builds the files */
+  let ver="prospect",built=null,shown=null;  // shown: the html on screen, for "Download this version"
+  renderReport=function(){
+    const v=document.getElementById("view-report");
+    v.innerHTML=`<div class="rbar"><div class="seg" role="group" aria-label="Report version">
+        ${[["prospect","Report (details locked)"],["call","Report (details shown)"],["review","Internal review"]].map(([k,l])=>`<button data-xver="${k}" aria-pressed="${ver===k}">${l}</button>`).join("")}</div>
+      <button class="btn" data-xact="dl" id="dlbtn" disabled>Download this version</button><button class="btn primary" data-xact="build" id="buildbtn">Build report files</button><span class="note" id="buildmsg" role="status"></span></div>
+      <div id="buildlinks"></div>
+      <iframe id="rframe" title="Report preview" style="width:100%;height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff"></iframe>`;
+    showLinks();
+    shown=null;post("/api/preview",{S,version:ver}).then(d=>{shown=d.html;document.getElementById("dlbtn").disabled=false;document.getElementById("rframe").srcdoc=d.html}).catch(err=>{document.getElementById("rframe").srcdoc="<p style='font:14px sans-serif;padding:16px'>Could not render: "+esc(err.message)+"</p>"});
+  };
+  function showLinks(){const el=document.getElementById("buildlinks");if(!el||!built)return;
+    el.innerHTML=`<div class="checks ok"><h3>Report files built</h3><ul>${built.map(f=>`<li><a href="${f.url}">${esc(f.label)}</a></li>`).join("")}</ul></div>`}
+  document.getElementById("view-report").addEventListener("click",async e=>{
+    const b=e.target.closest("[data-xver]");if(b){ver=b.dataset.xver;renderReport();return}
+    if(e.target.closest("[data-xact=dl]")){if(!shown)return;  // saves exactly what is on screen, one version at a time
+      const slug=(S.biz.company||"report").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""),a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([shown],{type:"text/html"}));a.download=slug+"-"+(ver==="prospect"?"client":ver==="call"?"details-shown":"review")+".html";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);return}
+    if(!e.target.closest("[data-xact=build]"))return;
+    const btn=document.getElementById("buildbtn"),msg=document.getElementById("buildmsg");btn.disabled=true;msg.textContent="Building…";
+    try{const d=await post("/api/build",{S});built=d.files;msg.textContent="";btn.disabled=false;showLinks();loadSaved()}
+    catch(err){btn.disabled=false;msg.textContent="Could not build: "+err.message}
+  });
+  render();
+})();
+</script>
+
+</body></html>

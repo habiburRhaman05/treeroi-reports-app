@@ -1,0 +1,28 @@
+{
+  "biz": {"company": "Arbor Services", "gbpName": "Arbor Services: Expert Master Arborist", "owner": "Aaron", "city": "West Valley City", "state": "UT", "date": "2026-10-20", "website": "", "annualRevenue": null, "knownLeads": null},
+  "volumesVerified": false,
+  "keywords": [
+    {"kw": "tree removal", "type": "core", "searches": 110, "map": "1", "page1": "no", "ai": "no"},
+    {"kw": "tree trimming", "type": "core", "searches": 70, "map": "1", "page1": "no", "ai": "no"},
+    {"kw": "tree service", "type": "core", "searches": 90, "map": "nc", "page1": "nc", "ai": "no"},
+    {"kw": "emergency tree removal", "type": "emergency", "searches": 20, "map": "1", "page1": "no", "ai": "no"},
+    {"kw": "crane tree removal", "type": "crane", "searches": 10, "map": "3", "page1": "no", "ai": "no"}
+  ],
+  "nearbySearches": 400,
+  "cityPages": 0,
+  "reviews": {"count": 27, "rating": 5, "new12": 0, "replied": 0},
+  "competitors": [
+    {"name": "Hidden Oak Tree Care", "reviews": 164, "rating": 4.8, "spots": 4},
+    {"name": "Amen Trees", "reviews": 649, "rating": 4.9, "spots": 2},
+    {"name": "Laione Tree Services & Landscape LLC", "reviews": 1, "rating": 5, "spots": 2}
+  ],
+  "web": {"lcp": 4.64, "tapCall": "no", "formAbove": "yes", "trust": "no", "booking": "no", "photos": "nc", "emergencyPage": "no", "cranePage": "no"},
+  "gbp": {"hours": "nc", "address": "nc", "services": "nc", "photos90": "nc"},
+  "paid": {"fb": "no", "gads": "nc", "lsa": "nc"},
+  "ops": {"afterHours": "ask", "fastReply": "ask", "itemized": "ask", "followup": "ask", "cardPay": "yes", "crm": "ask"},
+  "econ": {"cons": {"close": 40, "ticket": 1500, "margin": 60}, "bench": {"close": 66, "ticket": 3000, "margin": 60}},
+  "model": {"s1": 24, "s2": 16, "s3": 12, "sOut": 2, "organic": 8, "ai": 4, "c2l": 25},
+  "tier": "auto",
+  "proof": {"google": "", "reviews": "", "website": "", "ops": ""},
+  "chris": {"name": "Chris Ruvalcaba", "gift": 100000, "booking": "https://treeroi.com/book-a-call", "phone": "", "line": "Owner of Monkeyman’s Tree Service in Lake Oswego, OR. I grew it from zero to $5M in under eight years, and TreeROI is the system we built to do it."}
+}

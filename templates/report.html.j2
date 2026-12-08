@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ co }} Growth Report{{ ' (review copy)' if review }}</title>
+<meta name="robots" content="noindex">
+<!-- Hidden: the audit and the evidence behind this report, so the builder can reopen and update it. Not shown on the page. -->
+<script type="application/octet-stream" id="treeroi-data">{{ embed }}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#F3F5F8}
+a{color:#1E8A4B}a:hover{color:#166B39}
+.miss{display:inline-block;background:#F8E4E0;color:#B4412E;border:1px dashed #B4412E;padding:1px 7px;border-radius:4px;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;font-style:normal}
+.gap{border:1px dashed #B4412E;background:#F8E4E0;border-radius:8px;padding:10px 12px;font-size:13px;color:#0F1E33}
+.banner{max-width:1120px;margin:0 auto;padding:16px 24px}.banner>div{background:#F8E4E0;border:1px solid #B4412E;border-radius:10px;padding:14px 16px;display:grid;gap:8px;font-size:14px;color:#0F1E33}
+.banner h2{margin:0;font-size:17px;color:#B4412E}.banner h3{margin:6px 0 0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#566377}.banner ul{margin:0;padding-left:18px;font-size:13px;display:grid;gap:3px}
+</style>
+</head>
+<body>
+{% set locked = not call %}
+{% macro lock(text, slot="") %}<div{% if slot %} data-slot="{{ slot }}"{% endif %} style="display: flex; gap: 8px; align-items: flex-start; margin-top: auto; background: #E9EDF2; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #566377"><span>{{ text }}</span></div>{% endmacro %}
+{% macro placeholder(sid) %}<section data-slot="{{ sid }}" style="border-top: 1px solid #D8DEE7"><div style="max-width: 1120px; margin: 0 auto; padding: 40px 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #566377">{{ slot_titles[sid][0] }}</div>
+<h2 style="margin: 0; font-size: 26px; line-height: 1.2; letter-spacing: -0.01em; max-width: 30ch; text-wrap: balance">{{ slot_titles[sid][1] }}</h2>
+{{ lock('This is part of the full report. Book a call and we will go through it with you.') }}</div></section>{% endmacro %}
+{% macro book(size) %}<a href="{{ book_href }}" target="{{ '_blank' if booking else '_self' }}" style="display: inline-flex; align-items: center; min-height: {{ size[0] }}px; padding: 0 {{ size[1] }}px; border-radius: 10px; background: #1E8A4B; color: #FFFFFF; font-weight: 700; font-size: {{ size[2] }}px; text-decoration: none">Book your 15-minute call</a>{% endmacro %}
+
+{% if review %}
+<div class="banner" role="status"><div><h2>Review copy: {{ missing|length }} items missing. Not for sending.</h2>
+  <div>Every <span class="miss">Missing data</span> mark is something the report could not be filled in with. The client versions leave these out or say “Not checked”.</div>
+  {% for who, label, items in missing_groups %}{% if items %}<h3>{{ label }} ({{ items|length }})</h3><ul>{% for m in items %}<li><b>{{ m.section }}: {{ m.item }}.</b> {{ m.why }}</li>{% endfor %}</ul>{% endif %}{% endfor %}
+  <h3>Claims to confirm (not missing, but not measured)</h3><ul>{% for c in claims %}<li>{{ c }}</li>{% endfor %}</ul>
+  {% if checks %}<h3>Pre-send checks</h3><ul>{% for c in checks %}<li>{{ c }}</li>{% endfor %}</ul>{% endif %}
+</div></div>
+{% endif %}
+
+<div style="font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: #0F1E33; background: #F3F5F8; font-size: 16px; line-height: 1.55">
+
+<!-- Top bar -->
+<header style="background: #0F2742; color: #FFFFFF">
+<div style="max-width: 1120px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<img src="{{ logo }}" alt="TreeROI" style="display: block; height: 72px; width: auto; margin: -16px 0">
+<a href="{{ book_href }}" target="{{ '_blank' if booking else '_self' }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 8px; background: #1E8A4B; color: #FFFFFF; font-weight: 600; font-size: 15px; text-decoration: none">Book a call</a>
+</div>
+</header>
+
+<!-- Hero -->
+<section style="background: #0F2742; color: #FFFFFF; border-top: 1px solid rgba(255,255,255,0.08)">
+<div style="max-width: 1120px; margin: 0 auto; padding: 56px 24px 72px; display: flex; flex-direction: column; gap: 28px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #A9B8CC">Growth Report · {{ co }} · {{ city }}, {{ state }} · {{ month_year }}</div>
+<h1 style="margin: 0; font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-weight: 400; font-size: clamp(40px, 6vw, 72px); line-height: 1.02; max-width: 16ch; text-wrap: balance">{% if core %}{{ owner + ', ' if owner }}{{ jobs_lo }} to {{ jobs_hi }} more jobs a month are within reach.{% else %}Here is where {{ co }} stands online.{% endif %}</h1>
+<p style="margin: 0; max-width: 60ch; font-size: 18px; color: #C9D4E3">We checked how {{ co }} shows up on Google, how your website turns visitors into calls, and how your reviews compare with the companies around you. Here is what that is worth.</p>
+{% if core %}<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; max-width: 760px">
+<div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #A9B8CC">Cautious estimate</div>
+<div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 52px; line-height: 1.1">{{ money(T.revLo) }}<span style="font-family: Inter, sans-serif; font-size: 16px; color: #A9B8CC"> /month</span></div>
+<div style="font-size: 14px; color: #A9B8CC">in new work · {{ money(T.gpLo) }} gross profit<br>{{ pct(E.cons.close) }}% close rate, {{ money(E.cons.ticket) }} average job</div>
+</div>
+<div style="background: rgba(76,197,126,0.10); border: 1px solid rgba(76,197,126,0.45); border-radius: 12px; padding: 20px 22px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #8FE0B0">At Monkeyman’s numbers</div>
+<div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 52px; line-height: 1.1; color: #4CC57E">{{ money(T.revHi) }}<span style="font-family: Inter, sans-serif; font-size: 16px; color: #A9B8CC"> /month</span></div>
+<div style="font-size: 14px; color: #A9B8CC">in new work · {{ money(T.gpHi) }} gross profit<br>{{ pct(E.bench.close) }}% close rate, {{ money(E.bench.ticket) }} average job</div>
+</div>
+</div>{% endif %}
+<div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap">
+{{ book([52, 26, 17]) }}
+<div style="font-size: 15px; color: #E7C26B; font-weight: 600">Your gift for booking: a {{ money(gift) }} opportunity</div>
+</div>
+{% if review and not booking %}<div class="gap" style="max-width: 640px"><span class="miss">Missing data</span> Calendar booking link: the Book buttons point nowhere until it is added.</div>{% endif %}
+<div style="display: flex; gap: 14px; align-items: flex-start; max-width: 640px; padding-top: 8px">
+<div style="flex: none; width: 48px; height: 48px; border-radius: 50%; background: #1E8A4B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-weight: 700">{{ initials }}</div>
+<div style="font-size: 14.5px; color: #A9B8CC"><strong style="color: #FFFFFF">{{ chris.name }}</strong>, ISA Certified Arborist<br>{{ chris.line }}</div>
+</div>
+</div>
+</section>
+
+<!-- Where the money is -->
+<section>
+<div style="max-width: 1120px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 24px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #566377">Where the money is{{ ' · call version' if call }}</div>
+{% if areas %}
+<h2 style="margin: 0; font-size: 34px; line-height: 1.15; letter-spacing: -0.01em; max-width: 24ch; text-wrap: balance">{{ words(areas|rejectattr('optional')|list|length)|capitalize }} area{{ '' if areas|rejectattr('optional')|list|length == 1 else 's' }} where {{ co }} is leaving work on the table</h2>
+<p style="margin: 0; max-width: 64ch; color: #566377">We found {{ core|length }} specific fix{{ '' if core|length == 1 else 'es' }}. Each range runs from our cautious estimate to Monkeyman’s actual close rate and job size. {% if call %}Here is each fix, what it is worth, and the order to do them in.{% else %}On the call we show you each fix, what it is worth, and the order to do them in.{% endif %}</p>
+
+{% if unlock_form and locked and slot_ids %}<form id="unlockform" style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: #E9EDF2; border-radius: 10px; padding: 12px 14px; max-width: 640px">
+<span style="font-size: 14px; color: #566377">The details are locked. Enter the password from your call to open them.</span>
+<input id="unlockpw" type="password" autocomplete="off" aria-label="Password" style="min-height: 40px; padding: 0 12px; border: 1px solid #B9C3D1; border-radius: 8px; font: inherit; font-size: 15px; width: 180px">
+<button style="min-height: 40px; padding: 0 16px; border: 0; border-radius: 8px; background: #0F2742; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Unlock</button>
+<span id="unlockerr" role="alert" style="font-size: 13px; color: #B4412E"></span></form>{% endif %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+{% for a in areas %}
+<div style="background: {{ 'transparent' if a.optional else '#FFFFFF' }}; border: {{ '1.5px dashed #B9C3D1' if a.optional else '1px solid #D8DEE7' }}; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377">{{ a.label }}</div>
+<div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 34px; line-height: 1.1">{{ money(a.revLo) }}–{{ money(a.revHi) }}<span style="font-family: Inter, sans-serif; font-size: 14px; color: #566377"> /mo</span></div>
+<div style="font-size: 14px; font-weight: 600; color: #1E8A4B">{{ money(a.gpLo) }}–{{ money(a.gpHi) }} gross profit a month</div>
+<p style="margin: 4px 0 0; font-size: 15px">{{ a.n }} fix{{ '' if a.n == 1 else 'es' }} found {{ a.teaser }}.</p>
+{% if locked %}{{ lock('Not in the total above. You pay per lead for these. The exact fixes are covered on our call.' if a.optional else 'The exact fixes and what each is worth are covered on our call.', 'fix-' ~ a.g) }}{% else %}{{ details['fix-' ~ a.g]|safe }}{% endif %}
+</div>
+{% endfor %}
+{% if ai_card %}
+<div style="background: #FFFFFF; border: 1px solid #D8DEE7; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377">What AI is telling about you</div>
+<div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 30px; line-height: 1.15">{{ ai_card.headline }}</div>
+{% for l in ai_card.lines %}<p style="margin: 4px 0 0; font-size: 15px">{{ l }}</p>{% endfor %}
+{% if locked %}{{ lock('Who the AI recommends instead is covered on our call.') }}{% endif %}
+</div>
+{% endif %}
+{% if ops_open %}
+<div style="background: transparent; border: 1.5px dashed #B9C3D1; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377">Calls, estimates and follow-up</div>
+<div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 30px; line-height: 1.15; color: #566377">Priced on the call</div>
+<p style="margin: 4px 0 0; font-size: 15px">We can’t see how calls and estimates are handled from outside. {{ words(R.asks|length)|capitalize }} quick question{{ '' if R.asks|length == 1 else 's' }} on the call and we add this area to your number.</p>
+{% if locked %}{{ lock('Usually where TreeROI finds the most.', 'ops-questions') }}{% else %}{{ details['ops-questions']|safe }}{% endif %}
+</div>
+{% endif %}
+</div>
+{% else %}<p style="margin: 0; color: #566377">Fill in the audit to see opportunities.</p>{% endif %}
+</div>
+</section>
+
+{% if R.wins %}
+<!-- Already working -->
+<section style="background: #FFFFFF; border-top: 1px solid #D8DEE7; border-bottom: 1px solid #D8DEE7">
+<div style="max-width: 1120px; margin: 0 auto; padding: 64px 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #566377">Already working</div>
+<h2 style="margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.01em">What {{ co }} does well</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px">
+{% for x in wins %}<div style="display: flex; gap: 10px; align-items: flex-start; background: #E3F3EA; border-radius: 8px; padding: 12px 14px; font-size: 15px"><span aria-hidden="true" style="color: #1E8A4B; font-weight: 700">✓</span><span>{{ x }}</span></div>
+{% endfor %}
+</div>
+</div>
+</section>
+{% endif %}
+
+<!-- Who city sees first -->
+<section>
+<div style="max-width: 1120px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #566377">Who {{ city }} sees first</div>
+<h2 style="margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; max-width: 30ch; text-wrap: balance">{{ who_headline }}</h2>
+<div style="overflow-x: auto; background: #FFFFFF; border: 1px solid #D8DEE7; border-radius: 12px">
+<table style="width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px">
+<thead><tr style="background: #E9EDF2; text-align: left; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #566377"><th style="padding: 12px 16px">Company</th><th style="padding: 12px 16px">Top-3 map spots</th><th style="padding: 12px 16px">Rating</th><th style="padding: 12px 16px">Reviews</th></tr></thead>
+<tbody>
+{% for c in comp_all %}<tr style="border-top: 1px solid #D8DEE7{{ '; background: #E3F3EA; font-weight: 600' if c.you }}"><td style="padding: 12px 16px">{{ c.name }}{% if c.you %} <span style="margin-left: 8px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; background: #1E8A4B; color: #FFFFFF; padding: 2px 7px; border-radius: 4px">You</span>{% endif %}</td><td style="padding: 12px 16px">{% if c.spots_miss and review %}<span class="miss">Missing data</span>{% else %}{{ fmtn(c.spots) }} of {{ map_checked }}{% endif %}</td><td style="padding: 12px 16px">{% if c.rating_miss and review %}<span class="miss">Missing data</span>{% else %}{{ rating(c.rating) }}{% endif %}</td><td style="padding: 12px 16px">{% if c.reviews_miss and review %}<span class="miss">Missing data</span>{% else %}{{ fmtn(c.reviews) }}{% endif %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+<p style="margin: 0; font-size: 13px; color: #566377">Google results checked {{ day_text }} for searches in {{ city }}. Map positions change with where the searcher is and move day to day.</p>
+</div>
+</section>
+
+{# Market detail sections: shown in the full versions, placeholders otherwise #}
+{% for sid in slot_ids if sid in section_ids %}{% if locked %}{{ placeholder(sid) }}{% else %}{{ details[sid]|safe }}{% endif %}{% endfor %}
+
+<!-- Pays back -->
+<section style="background: #FFFFFF; border-top: 1px solid #D8DEE7; border-bottom: 1px solid #D8DEE7">
+<div style="max-width: 1120px; margin: 0 auto; padding: 64px 24px; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #566377">What it pays back</div>
+<h2 style="margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; max-width: 30ch; text-wrap: balance">TreeROI pays for itself at {{ be_lo }} to {{ be_hi }} extra leads a month</h2>
+{% if review and tier_assumed %}<div class="gap"><span class="miss">Missing data</span> Annual revenue: the plan shown is the default (Starter). Add revenue to pick the right plan.</div>{% endif %}
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px">
+<div style="border: 1px solid #D8DEE7; border-radius: 12px; padding: 20px 22px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377">Plan cost</div><div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 40px; line-height: 1.15">{{ exact(tier.price) }}</div><div style="font-size: 14px; color: #566377">a month, {{ tier.name }} plan</div></div>
+<div style="border: 1px solid #D8DEE7; border-radius: 12px; padding: 20px 22px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #566377">Gross profit per lead</div><div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 40px; line-height: 1.15">{{ near10(E.cons.gpLead) }}–{{ near10(E.bench.gpLead) }}</div><div style="font-size: 14px; color: #566377">close rate × average job × {{ pct(E.cons.margin) }}% margin</div></div>
+{% if core %}<div style="border: 1px solid #1E8A4B; background: #E3F3EA; border-radius: 12px; padding: 20px 22px"><div style="font-size: 12px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: #1E6B3E">Opportunity found</div><div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 40px; line-height: 1.15; color: #166B39">{{ covers_lo }}–{{ covers_hi }}×</div><div style="font-size: 14px; color: #1E6B3E">the plan cost, in monthly gross profit</div></div>{% endif %}
+</div>
+</div>
+</section>
+
+<!-- Gift + book -->
+<section id="book" style="background: #0F2742; color: #FFFFFF">
+<div style="max-width: 1120px; margin: 0 auto; padding: 80px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 40px; align-items: start">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #E7C26B">Your gift for booking</div>
+<h2 style="margin: 0; font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-weight: 400; font-size: clamp(34px, 4.6vw, 54px); line-height: 1.05; text-wrap: balance">Book 15 minutes. Leave with a {{ money(gift) }} opportunity.</h2>
+<p style="margin: 0; font-size: 17px; color: #C9D4E3; max-width: 52ch">Book a call with {{ first }} and you get a gift: at least one change that can bring {{ co }} {{ money(gift) }} over the next year, plus the full details behind this report.</p>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<a href="{{ book_href }}" target="{{ '_blank' if booking else '_self' }}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 56px; padding: 0 30px; border-radius: 10px; background: #1E8A4B; color: #FFFFFF; font-weight: 700; font-size: 18px; text-decoration: none">Book your 15-minute call</a>
+{% if review and not booking %}<div style="font-size: 13px; color: #E7C26B">[ADD THE BOOKING LINK]</div>{% endif %}
+<div style="font-size: 14px; color: #A9B8CC">By phone or video, at a time that suits you.</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #A9B8CC">On the call</div>
+<div style="display: flex; gap: 14px"><div style="flex: none; font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 22px; color: #4CC57E; width: 20px">1</div><div>We go through the details: each fix, what it is worth, and the order to do them in, starting with {{ start_with }}.</div></div>
+<div style="display: flex; gap: 14px"><div style="flex: none; font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 22px; color: #4CC57E; width: 20px">2</div><div>{{ first }} does a quick audit of the rest of your business and names your {{ money(gift) }} opportunity.</div></div>
+<div style="display: flex; gap: 14px"><div style="flex: none; font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 22px; color: #4CC57E; width: 20px">3</div><div>We show you how TreeROI puts every call, form and estimate in one place, so you can see what is working.</div></div>
+</div>
+<div style="border: 1px solid rgba(231,194,107,0.5); border-radius: 12px; padding: 22px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-weight: 700; color: #E7C26B">Founding offer: our first 20 customers get the TreeROI CRM free</div>
+<div style="font-size: 15px; color: #C9D4E3">Sales pipeline management, a $200 a month value</div>
+<div style="font-size: 15px; color: #C9D4E3">This Growth Report, a $200 value</div>
+<div style="font-size: 15px; color: #C9D4E3">A 1-on-1 session with {{ first }} on your business, a $500 value</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- FAQ -->
+<section>
+<div style="max-width: 1120px; margin: 0 auto; padding: 72px 24px; display: flex; flex-direction: column; gap: 28px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #566377">Questions</div>
+<h2 style="margin: 0; font-size: 30px; line-height: 1.2; letter-spacing: -0.01em">About the call</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 28px 40px">
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px">What will I learn on the call?</h3><p style="margin: 0; color: #3A4658">The exact fixes behind each area in this report, what each one is worth, and the order to do them in. {{ first }} also shows you one opportunity worth {{ money(gift) }} to your business over the next year.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px">How can a 15-minute call be worth {{ money(gift) }}?</h3><p style="margin: 0; color: #3A4658">{{ first }} has run every part of a tree service: sales, marketing, finance, operations, customer service, emergency work and billing. With a quick audit of your business, he can usually spot something within 10 to 15 minutes that can bring in {{ money(gift) }} over the next year.{% if core %} The areas we checked for this report already add up to {{ yr_lo }}–{{ yr_hi }} a year.{% endif %}</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px">What do you offer?</h3><p style="margin: 0; color: #3A4658">Business operating systems and marketing built only for tree service companies, run on the TreeROI platform. TreeROI is the system that built Monkeyman’s Tree Service from zero to $5M in under eight years.</p></div>
+<div style="display: flex; flex-direction: column; gap: 6px"><h3 style="margin: 0; font-size: 18px">Who is {{ chris.name }}?</h3><p style="margin: 0; color: #3A4658">An ISA Certified Arborist with about 20 years in tree care and 20 in digital marketing. He built Monkeyman’s Tree Service in Lake Oswego, Oregon, and now helps other tree service owners do the same with TreeROI.</p></div>
+</div>
+<div style="display: flex; justify-content: flex-start">
+{{ book([52, 26, 17]) }}
+</div>
+</div>
+</section>
+
+<!-- Method + footer -->
+<footer style="border-top: 1px solid #D8DEE7; background: #E9EDF2">
+<div style="max-width: 1120px; margin: 0 auto; padding: 32px 24px 40px; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: #566377">
+<p style="margin: 0; max-width: 92ch"><strong style="color: #0F1E33">How we worked this out.</strong> Leads come from monthly searches × the share of searchers who click each map spot or page-1 result × the share of clicks that call or send a form. Website and review fixes are priced as a share of the leads you get now. Leads become jobs at the close rate, and jobs become dollars at the average job size. The cautious figure uses the low end of each range with a {{ pct(E.cons.close) }}% close rate and a {{ money(E.cons.ticket) }} job; the Monkeyman’s figure uses the high end with {{ pct(E.bench.close) }}% and {{ money(E.bench.ticket) }}.</p>
+<p style="margin: 0">Speed comes from Google’s PageSpeed phone test. Ads were checked in the Facebook Ad Library{% if gads_checked %} and Google Ads Transparency Center{% endif %}.</p>
+{% if review and R.notChecked %}<p style="margin: 0"><strong style="color: #0F1E33">Not checked, so left out:</strong> {% for x in R.notChecked %}{% if review %}<span class="miss">Missing data</span> {% endif %}{{ x }}{{ '; ' if not loop.last else '.' }} {% endfor %}</p>{% endif %}
+<div style="font-family: Anton, 'Arial Narrow', Impact, sans-serif; font-size: 18px; color: #0F2742; padding-top: 8px">TREE<span style="color: #1E8A4B">ROI</span></div>
+</div>
+</footer>
+
+</div>
+{% if locked and slot_ids %}<script type="application/octet-stream" id="treeroi-details">{{ locked_blob }}</script>
+{% if unlock_form %}<script>
+(function(){var f=document.getElementById("unlockform");if(!f)return;
+function u8(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+f.onsubmit=async function(ev){ev.preventDefault();var er=document.getElementById("unlockerr");er.textContent="";
+ try{var d=u8(document.getElementById("treeroi-details").textContent),pw=new TextEncoder().encode(document.getElementById("unlockpw").value);
+  var k=await crypto.subtle.importKey("raw",pw,"PBKDF2",false,["deriveKey"]);
+  var key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:d.slice(0,16),iterations:{{ lock_iter }},hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["decrypt"]);
+  var out=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:"AES-GCM",iv:d.slice(16,28)},key,d.slice(28))));
+  document.querySelectorAll("[data-slot]").forEach(function(el){var h=out[el.getAttribute("data-slot")];if(h!=null)el.outerHTML=h});
+  f.remove();
+ }catch(x){er.textContent=(window.crypto&&crypto.subtle)?"That password is not right.":"Open this page over https to unlock it."}};
+})();
+</script>{% endif %}{% endif %}
+</body>
+</html>

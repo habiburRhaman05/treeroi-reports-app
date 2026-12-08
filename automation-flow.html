@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TreeROI: from first email to first 30 days</title>
+<style>
+:root{--ink:#1d2a22;--mut:#5d6b62;--line:#dde3dd;--bg:#f4f6f3;--green:#2f6b46;
+--today:#2f6b46;--setup:#9a6200;--build:#1f5fa8;--check:#7a4a9e}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+main{max-width:1040px;margin:0 auto;padding:28px 16px 60px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:20px;margin:40px 0 12px}
+p.sub{margin:0;color:var(--mut)}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:8px 14px}
+button:hover{border-color:var(--green)}button:focus-visible{outline:3px solid #8bbf9d}
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:16px 0;font-size:14px;color:var(--mut)}
+.tag{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;color:#fff;white-space:nowrap}
+.today{background:var(--today)}.setup{background:var(--setup)}.build{background:var(--build)}.check{background:var(--check)}.manual{background:var(--check)}
+.stage{position:relative;display:flex;gap:12px;align-items:stretch;min-height:340px;margin-top:12px}
+.step{margin-top:36px;padding-top:22px;border-top:2px solid var(--line)}
+.step h2{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.now{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:10px 0;background:var(--ink);color:#fff;border-radius:10px;padding:8px 8px 8px 14px;font-weight:600}
+.now button{font-weight:400;font-size:14px;padding:5px 12px}
+.summary{background:#fff;border:1px solid var(--line);border-left:5px solid var(--green);border-radius:10px;padding:12px 16px}
+.summary p{margin:4px 0}
+.panel{flex:1;min-width:0;background:#fff;border:2px solid var(--line);border-radius:16px;padding:10px;transition:.35s;opacity:.65}
+.panel.on{opacity:1;border-color:var(--green);box-shadow:0 8px 22px rgba(47,107,70,.18)}
+.panel h4{margin:0 0 8px;font-size:15px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.item,.field,.sheet,.week{margin:0 0 8px;border-radius:10px;padding:8px 10px;background:#eef3ef;font-size:14px;overflow-wrap:anywhere}
+.item.ok{background:#dcefe1;font-weight:600}.item.ask{background:#f1e7f6}.item.got{background:#fff6dc;border:1px solid #ecd58c}
+.field{background:#fff;border:1px solid var(--line)}.field small{display:block;color:var(--mut)}
+.sheet{background:#fff;border:1px solid var(--line)}.line{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);animation:slide .5s var(--d,0s) both}
+.line i{font-style:normal}.line.locked span{filter:blur(3px)}.line.open span{animation:focus .8s calc(var(--d) + .4s) both}
+.pop{animation:pop .45s var(--d,0s) both}.slide{animation:slide .45s var(--d,0s) both}
+.stamp{display:inline-block;animation:stamp .5s calc(var(--d,0s) + .3s) both}.item.stamp,.line .stamp{display:block}
+.typed{display:block;animation:wipe .8s steps(24) var(--d,0s) both}
+.ring,.wobble{display:inline-block;animation:ring .9s ease-in-out .3s 3;transform-origin:50% 0}
+.strike{position:relative;display:inline-block}.strike::after{content:"";position:absolute;left:0;top:50%;height:2px;background:#b3261e;width:100%;animation:wipe .6s 1s both}
+.btnwrap{position:relative;margin:0 0 14px;text-align:center}.btn{display:inline-block;background:var(--green);color:#fff;border-radius:8px;padding:8px 16px;font-size:14px;animation:press .4s 1s 2}
+.finger{position:absolute;left:56%;top:18px;font-size:22px;animation:tap 1s .2s both}
+.bar{height:8px;background:#dde5df;border-radius:9px;margin-top:6px;overflow:hidden}.bar b{display:block;height:100%;width:100%;background:var(--green);animation:wipe 1.6s calc(var(--d,0s) + .2s) both}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:8px;text-align:center;font-size:12px}.cal span{background:#eef3ef;border-radius:5px;padding:4px 0}
+.cal .pick{animation:pick .5s .8s both}
+.call{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:8px}.call span{font-size:30px;background:#1d2a22;border-radius:10px;padding:6px 12px;animation:talk 1s ease-in-out 4}
+.call span+span{animation-delay:.5s}.call small{flex-basis:100%;text-align:center}
+.fly{position:absolute;z-index:3;background:var(--ink);color:#fff;border-radius:99px;padding:7px 14px;font-size:14px;white-space:nowrap;box-shadow:0 10px 24px rgba(0,0,0,.3)}
+@keyframes pop{from{opacity:0;transform:scale(.7)}70%{transform:scale(1.05)}to{opacity:1;transform:none}}
+@keyframes slide{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+@keyframes stamp{from{opacity:0;transform:scale(2.2) rotate(-12deg)}to{opacity:1;transform:none}}
+@keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes focus{from{filter:blur(3px)}to{filter:none}}
+@keyframes ring{25%{transform:rotate(22deg)}75%{transform:rotate(-22deg)}}
+@keyframes press{50%{transform:scale(.9);filter:brightness(.8)}}
+@keyframes tap{from{opacity:0;transform:translate(40px,30px)}to{opacity:1;transform:none}}
+@keyframes pick{to{background:var(--green);color:#fff;transform:scale(1.3)}}
+@keyframes talk{50%{box-shadow:0 0 0 4px #8bbf9d}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+.who{font-size:14px;color:var(--mut)}
+.rem{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.box b{display:block}.box span{font-size:14px;color:var(--mut)}
+.slot{border:2px dashed #b9c4bb;background:transparent}
+h3{font-size:17px;margin:22px 0 10px}
+#agenda{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+#agenda button{flex-basis:96px;padding:8px 4px;font-size:13px}
+#agenda button.on{background:var(--green);color:#fff}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+td,th{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
+@media(max-width:640px){.stage{flex-direction:column;min-height:0}.fly{font-size:12px}}
+</style>
+</head>
+<body>
+<main>
+<h1>From first email to first 30 days</h1>
+<p class="sub">How a lead moves through our tools, and which parts still need work.</p>
+<div class="legend">
+<span><span class="tag today">Ready</span> in place</span>
+<span><span class="tag manual">Manual</span> we do it by hand today</span>
+<span><span class="tag setup">Needs prep</span> something to set up, build or decide first</span>
+</div>
+<p class="sub" id="tally"></p>
+<div id="steps"></div>
+
+<h2>Meeting reminders</h2>
+<p class="sub">Proposed schedule, sent by GoHighLevel, which already holds the bookings. Our CRM cannot send scheduled messages yet.</p>
+<div class="rem" style="margin-top:12px">
+<div class="box"><b>Right after booking</b><span>Confirmation, meeting link, questionnaire link</span></div>
+<div class="box"><b>Questionnaire not filled</b><span>A short nudge. Stops once it is submitted</span></div>
+<div class="box"><b>24 hours before</b><span>Email reminder with reschedule link</span></div>
+<div class="box"><b>1 hour before</b><span>Short text, only if they agreed to texts</span></div>
+<div class="box"><b>Missed meeting</b><span>Friendly note with a link to book again</span></div>
+</div>
+
+<h2>What it takes to automate the rest</h2>
+<table>
+<tr><th>Item</th><th>Why it matters</th></tr>
+<tr><td>Report builder running online</td><td>It has to receive questionnaire answers at any hour.</td></tr>
+<tr><td>A private link for each report</td><td>Replaces uploading report files by hand.</td></tr>
+<tr><td>CRM instructions for updating a lead</td><td>Needed to attach the report link to the right person.</td></tr>
+<tr><td>Same email at booking and questionnaire</td><td>Otherwise one person appears as two leads.</td></tr>
+<tr><td>Text message consent and carrier registration</td><td>Required before sending automated texts to US numbers.</td></tr>
+</table>
+
+<h2>Kickoff meeting</h2>
+<p class="sub">From our kickoff checklist: 30 tasks around a 60 minute video call. Some tasks apply only to larger packages.</p>
+<div class="rem" style="margin-top:12px">
+<div class="box"><b>Before (12 tasks, Ridwan)</b><span><u>3 days:</u> invite with agenda, confirm decision-maker attends, check package, send access checklist.<br><u>1 day:</u> draft 30-day plan, read sales notes, set up credentials vault.<br><u>30 minutes:</u> open documents and notes, set up recording.</span></div>
+<div class="box"><b>During (11 decisions, Chris)</b><span>Main contact, communication rhythm, access deadline, workshop date, brand assets, priority towns and competitors, field photos. Larger packages add strategy call, connected systems, second market.</span></div>
+<div class="box"><b>Within 24 hours (7 tasks, Ridwan)</b><span>File recording, send recap, share final 30-day plan, hold next dates, confirm access deadline and chase daily, add tasks to tracker, log risks.</span></div>
+</div>
+<h3>The 60 minutes <span class="who">(select a block)</span></h3>
+<div id="agenda"></div>
+<div class="box" id="block" aria-live="polite"></div>
+<h3>What could run by itself <span class="tag check">Proposed</span></h3>
+<div class="rem">
+<div class="box"><b>Invite and reminders</b><span>Agenda, video link and access checklist go out automatically.</span></div>
+<div class="box"><b>Prep pack</b><span>Questionnaire answers and report fill the sales notes and a draft 30-day plan.</span></div>
+<div class="box"><b>Follow-up</b><span>Draft recap and next-date holds, checked by a person before sending.</span></div>
+<div class="box"><b>Access chasing</b><span>Daily reminder that stops when all access is confirmed.</span></div>
+</div>
+
+<h2>Still to be added</h2>
+<div class="rem">
+<div class="box slot"><b>Next topic</b><span>Space for anything else</span></div>
+</div>
+</main>
+
+<script>
+const TAGS={today:"Works today",setup:"Set up",build:"To build",check:"To define"};
+const A="Win the client",B="Onboard the client";
+// Panels used across scenes
+const TEAM="👥 Our team",OWNER="🌳 Business owner",CLIENT="🌳 Client",BUILDER="📊 Report builder",
+GHL="📅 GoHighLevel",CRM="🗂️ Our CRM",WEB="🌐 Our website",ADS="🔑 Client's accounts";
+// Step: [phase, short, title, text, who, status, panels, beats]
+// Beat: [caption, panel number, animation, data]
+const STEPS=[
+[A,"Gap email","We email the lead about their marketing gaps","A personal note on what they are missing.","Team, by hand from Gmail","today",[TEAM,OWNER],[
+["We look for gaps in their marketing (examples shown)",0,"list",["🔍 Hard to find on Google Maps","⭐ Few recent reviews","🐢 Slow website"]],
+["We write a personal email",0,"type",["Hi, we looked at your business online…","You may be missing calls. Here is why."]],
+["We press Send",0,"button","Send email"],
+["The email flies to their inbox",0,"send",[1,"✉️ Gap email"]],
+["They are interested and reply",1,"note","💬 “Show me more.”"]]],
+
+[A,"Locked report","Interested leads get a partly locked report","They see the summary. The details stay locked until we meet. We build and send it by hand.","Team, by hand","manual",[BUILDER,OWNER],[
+["The report builder prepares their report",0,"progress","Building the report"],
+["We send it to them",0,"send",[1,"📄 Their report"]],
+["They can read the summary, but the details are locked",1,"report",[["Summary",0],["What to fix",1],["Questions people ask",1],["Competitors",1]]],
+["To see the rest, they need a call with us",1,"bell","Unlock it on a call"]]],
+
+[A,"Booking","They book a call on our website","The booking is taken in GoHighLevel.","The lead","today",[OWNER,GHL],[
+["They click “Book a call” on our website",0,"button","Book a call"],
+["They pick a day and time",0,"cal","10:00 AM"],
+["The booking travels to GoHighLevel",0,"send",[1,"📅 Booking"]],
+["The meeting is now on the calendar",1,"ok","Meeting booked"]]],
+
+[A,"Save lead","The booking is saved in our CRM","GoHighLevel passes the booking details to our sales organization in the CRM.","Automatic","today",[GHL,CRM],[
+["GoHighLevel holds the new booking",0,"note","📅 New booking"],
+["It passes the details to our CRM",0,"send",[1,"Booking details"]],
+["The CRM fills in the lead record",1,"fields",[["Name","From booking"],["Email","From booking"],["Phone","From booking"],["Meeting","Day and time"]]],
+["The lead is now in our sales pipeline",1,"ok","Lead saved"]]],
+
+[A,"Questionnaire","They get the pre-demo questionnaire","Sent with the confirmation. Reminders go out until the meeting.","Automatic","today",[GHL,OWNER],[
+["A confirmation goes out",0,"send",[1,"✅ Confirmation"]],
+["With it, the questionnaire link",0,"send",[1,"📝 Questionnaire link"]],
+["Not filled in yet? A short nudge",1,"bell","Please fill in your questionnaire"],
+["24 hours before: an email reminder",1,"bell","Your call is tomorrow"],
+["1 hour before: a text, if they agreed to texts",1,"bell","Your call is in 1 hour"]]],
+
+[A,"Answers","They fill in the questionnaire","The answers go to our website. We need to confirm they reach the CRM. Sending a copy to the report builder is new.","The lead","build",[OWNER,WEB,CRM,BUILDER],[
+["They answer questions about their business",0,"fields",[["Revenue last year","$…"],["Crews","…"],["Main goal","…"]]],
+["They press Submit",0,"button","Submit"],
+["The answers go to our website",0,"send",[1,"📝 Answers"]],
+["Do they reach the CRM? We need to confirm",2,"ask","To confirm"],
+["New: a copy goes to the report builder",1,"send",[3,"📝 Copy (new)"]]]],
+
+[A,"Full report","We build the detailed report","We put their answers into the report builder, check them and build the report.","Team, by hand","manual",[TEAM,BUILDER],[
+["We read their answers",0,"list",["📝 Revenue","📝 Crews","📝 Main goal"]],
+["We type them into the report builder",0,"send",[1,"📝 Answers"]],
+["We press Build",0,"button","Build report"],
+["The builder adds live research",1,"progress","Building detailed report"],
+["The detailed report is ready to check",1,"ok","Report ready"]]],
+
+[A,"Attach report","The report is attached to the lead","We add the report to the lead's record in the CRM.","Team, by hand","manual",[BUILDER,TEAM,CRM],[
+["The finished report is in the builder",0,"note","📄 Detailed report"],
+["We take it from the builder",0,"send",[1,"📄 Report"]],
+["We add it to their CRM record",1,"send",[2,"📎 Report"]],
+["The lead record now shows the report",2,"ok","Report attached"]]],
+
+[A,"Discovery call","We walk through the report together","The discovery call, using the detailed report.","Team and lead","today",[TEAM,OWNER],[
+["We meet on a video call",0,"call","Discovery call"],
+["We open the locked details",0,"unlock",["What to fix","Questions people ask","Competitors"]],
+["They share their goals and problems",1,"type",["We want more removal jobs.","Calls are slow in winter."]],
+["We note what they need",0,"list",["📝 Needs noted","💡 Plan that fits"]]]],
+
+[A,"Plan link","We send them the right plan link","Based on the discovery call, so they do not have to choose. Some get a custom plan and price.","Team sends, client pays","today",[TEAM,OWNER,CRM],[
+["We pick the plan that fits, or make a custom one",0,"list",["📦 Standard plan","✏️ or a custom plan and price"]],
+["We send them that plan's link",0,"send",[1,"🔗 Plan link"]],
+["They enter their official business name and card",1,"fields",[["Official business name","Their business"],["Card details","•••• •••• •••• ••••"]]],
+["They pay",1,"button","Pay now"],
+["Payment is done, and the lead becomes a client",1,"send",[2,"💳 Payment done"]]]],
+
+[B,"Client account","Their client account is created","After payment, a new client is created in the CRM under our agency.","CRM","today",[CRM,CLIENT],[
+["The CRM sees the payment",0,"ok","Payment received"],
+["It creates a new client",0,"progress","Creating account"],
+["The account sits under our agency",0,"list",["🏢 Our agency","↳ 🌳 New client account"]],
+["They are officially a client",1,"ok","Welcome aboard"]]],
+
+[B,"Login","They receive their CRM login","The client gets their login details and signs in.","Team and client","today",[CRM,CLIENT],[
+["The account has a login",0,"note","🔐 Username and password"],
+["The client receives it",0,"send",[1,"🔐 Login details"]],
+["They sign in for the first time",1,"button","Sign in"],
+["They are in",1,"ok","Signed in"]]],
+
+[B,"Onboarding form","The onboarding questions are emailed to them","The CRM sends all the questions as soon as they sign up. The client answers them.","CRM sends, client answers","today",[CRM,CLIENT],[
+["The moment they sign up, the CRM reacts",0,"bell","New sign-up"],
+["It emails all the onboarding questions",0,"send",[1,"📋 Onboarding questions"]],
+["The client fills them in",1,"fields",[["Question 1","Answer"],["Question 2","Answer"],["Question 3","Answer"]]],
+["The answers are saved on their account",1,"send",[0,"📋 Answers"]]]],
+
+[B,"Access","They give us access to their ad accounts","Facebook, Google Ads and any others we need. When we sit with the client, we know which from the onboarding answers, or we ask.","The client","today",[CLIENT,ADS,TEAM],[
+["We need to get into their marketing accounts",1,"list",["📘 Facebook","🔎 Google Ads","➕ Others as needed"]],
+["The client approves access",0,"button","Grant access"],
+["Access is opened",0,"send",[1,"🔑 Permission"]],
+["Our team can now get in",1,"send",[2,"🔓 Access"]],
+["Each account is checked",2,"list",["✅ Facebook","✅ Google Ads"]]]],
+
+[B,"Gap meeting","We meet again to fix the gaps","We sit with the client and sort out anything missing, using the onboarding answers or by asking. See the kickoff meeting below.","Team and client","today",[TEAM,CLIENT],[
+["We see what is missing from the onboarding answers, or ask (examples shown)",0,"list",["❗ One login","❗ Logo and photos"]],
+["We meet",0,"call","Gap meeting"],
+["The client sends what is missing",1,"send",[0,"📎 Missing items"]],
+["Everything is complete",0,"ok","No gaps left"]]],
+
+[B,"30-day plan","We share the 30-day plan and tour the CRM","Work starts.","Team and client","today",[TEAM,CLIENT],[
+["We lay out the first four weeks",0,"weeks",["Week 1","Week 2","Week 3","Week 4"]],
+["We share the plan",0,"send",[1,"🗓️ 30-day plan"]],
+["We show them around the CRM",1,"list",["🎓 Tutorials","📅 Calendar","👍 Approve content"]],
+["Work starts",0,"ok","We are under way 🎉"]]]];
+
+const $=id=>document.getElementById(id);
+// What a step still needs, by step number
+const PREP={
+6:"Confirm the answers reach the CRM, and have the website send a copy to the report builder.",
+7:"A waiting list in the report builder that fills in their answers, with one Build button. The builder must be online.",
+8:"Private report links and the CRM instructions for updating a lead."};
+
+const still=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// --d staggers items inside one moment
+const rows=(a,f)=>a.map((x,i)=>`<div style="--d:${i*.4}s" ${f(x,i)}</div>`).join("");
+const DRAW={
+note:d=>`<div class="item pop">${d}</div>`,
+ok:d=>`<div class="item ok stamp">✅ ${d}</div>`,
+ask:d=>`<div class="item ask pop"><span class="wobble">❓</span> ${d}</div>`,
+bell:d=>`<div class="item pop"><span class="ring">🔔</span> ${d}</div>`,
+list:d=>rows(d,x=>`class="item slide">${x}`),
+stop:d=>rows(d,x=>`class="item slide"><span class="strike">🔔 ${x}</span>`),
+type:d=>`<div class="item pop">`+d.map((x,i)=>`<span class="typed" style="--d:${i*.8+.2}s">${x}</span>`).join("")+`</div>`,
+fields:d=>rows(d,([l,v],i)=>`class="field slide"><small>${l}</small><span class="typed" style="--d:${i*.4+.3}s">${v}</span>`),
+button:d=>`<div class="btnwrap pop"><span class="btn">${d}</span><span class="finger">👆</span></div>`,
+progress:d=>`<div class="item pop">${d}<div class="bar"><b></b></div></div>`,
+report:d=>`<div class="sheet pop">`+rows(d,([n,l])=>`class="line ${l?"locked":""}"><span>${n}</span>${l?'<i class="stamp">🔒</i>':'<i>👁️</i>'}`)+`</div>`,
+unlock:d=>`<div class="sheet pop">`+rows(d,n=>`class="line open"><span>${n}</span><i class="stamp">🔓</i>`)+`</div>`,
+cal:d=>`<div class="cal pop">${Array.from({length:14},(_,i)=>`<span class="${i==9?"pick":""}">${i+1}</span>`).join("")}</div><div class="item stamp" style="--d:1s">🕙 ${d}</div>`,
+call:d=>`<div class="call pop"><span>🧑‍💼</span><span>🧔</span><small>📹 ${d}</small></div>`,
+weeks:d=>rows(d,(x,i)=>`class="week">${x}<div class="bar"><b style="width:${25*(i+1)}%"></b></div>`)};
+
+function fly(stage,from,to,label){
+  const box=stage.getBoundingClientRect();
+  const mid=el=>{const r=el.getBoundingClientRect();return{left:r.left-box.left+r.width/2+"px",top:r.top-box.top+r.height/2+"px"};};
+  const chip=document.createElement("div");chip.className="fly";chip.textContent=label;stage.append(chip);
+  const a=mid(from),b=mid(to);
+  const m=chip.animate([{...a,transform:"translate(-50%,-50%) scale(.6)"},{transform:"translate(-50%,-90%) scale(1.15) rotate(-4deg)",offset:.5},{...b,transform:"translate(-50%,-50%) scale(.9)"}],{duration:still?1:1200,easing:"ease-in-out",fill:"forwards"});
+  return m.finished.then(()=>chip.remove(),()=>{});
+}
+async function play(sec){
+  const mine=sec.run=(sec.run||0)+1,[,,,,,,panels,beats]=STEPS[sec.dataset.i];
+  const stage=sec.querySelector(".stage"),say=sec.querySelector(".now span");
+  sec.classList.remove("played");
+  stage.innerHTML=panels.map(p=>`<section class="panel"><h4>${p}</h4><div class="body"></div></section>`).join("");
+  const el=[...stage.querySelectorAll(".panel")];
+  for(let k=0;k<beats.length;k++){
+    const[caption,p,kind,data]=beats[k];
+    say.textContent=`${k+1} of ${beats.length}: ${caption}`;
+    el.forEach((x,j)=>x.classList.toggle("on",j==p||(kind=="send"&&j==data[0])));
+    if(kind=="send"){
+      const[to,label]=data;
+      await fly(stage,el[p],el[to],label);
+      if(mine!=sec.run)return;
+      el[to].lastElementChild.insertAdjacentHTML("beforeend",`<div class="item got pop">${label}</div>`);
+    }else el[p].lastElementChild.insertAdjacentHTML("beforeend",DRAW[kind](data));
+    await wait(kind=="send"?900:2200);
+    if(mine!=sec.run)return;
+  }
+  sec.classList.add("played");
+}
+$("steps").innerHTML=STEPS.map(([phase,short,title,text,who,status,panels],i)=>{
+  const[cls,label]=status=="today"?["today","Ready"]:status=="manual"?["manual","Manual"]:["setup","Needs prep"],n=i+1;
+  const link=short=="Questionnaire"?`<p><a href="https://treeroi.com/pre-demo-questionnaire" target="_blank" rel="noopener">Open the pre-demo questionnaire</a></p>`:"";
+  return`<section class="step" data-i="${i}"><h2>Step ${n}: <span class="tag ${cls}">${label}</span> ${title}</h2>
+  <div class="stage">${panels.map(p=>`<section class="panel"><h4>${p}</h4></section>`).join("")}</div>
+  <div class="now"><span>Starts when you scroll here</span><button>Replay</button></div>
+  <div class="summary"><b>Summary</b><p>${text}</p>${PREP[n]?`<p><b>${status=="manual"?"To automate":"To prepare"}:</b> ${PREP[n]}</p>`:""}${link}<p class="who">${phase} · Who does it: ${who}</p></div></section>`;
+}).join("");
+const count=k=>STEPS.filter(s=>s[5]==k).length,ready=count("today"),manual=count("manual");
+$("tally").textContent=`${STEPS.length} steps: ${ready} ready, ${manual} manual, ${STEPS.length-ready-manual} need prep.`;
+$("steps").onclick=e=>{if(e.target.tagName=="BUTTON")play(e.target.closest(".step"));};
+// each step plays once, when it scrolls into view
+const seen=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){seen.unobserve(e.target);play(e.target);}}),{rootMargin:"0px 0px -45% 0px"});
+document.querySelectorAll(".step").forEach(s=>seen.observe(s));
+
+// Kickoff agenda: [minutes, block, what happens, result]; button width follows length
+const AGENDA=[
+[5,"Welcome and goals","Introduce who does what. The owner states their goal in their own words.","Goal written down"],
+[8,"Their business","Services, towns, crews, current leads and what they have tried.","Notes on pain points"],
+[8,"How we work","Weekly rhythm, who does what, how reporting works.","Client knows what happens when"],
+[10,"System tour","Tutorials, calendar and content approvals. The client clicks through each.","Client can find all three"],
+[8,"First 30 days","The plan, week by week, on screen.","Plan shared"],
+[7,"Account access","The access checklist and tutorials. Set a deadline.","Access date agreed"],
+[6,"Priority workshop","Find the 3 most profitable services, not the most calls.","Workshop booked"],
+[6,"Decisions recap","Read back every decision and owner.","Everyone agrees"],
+[2,"Close","Next touchpoint and when the recap arrives.","Recap time stated"]];
+$("agenda").innerHTML=AGENDA.map(([m,n],i)=>`<button data-a="${i}" style="flex-grow:${m}">${n}<br>${m} min</button>`).join("");
+function block(i){const[m,n,what,out]=AGENDA[i],from=AGENDA.slice(0,i).reduce((t,a)=>t+a[0],0);
+  $("block").innerHTML=`<b>Minute ${from} to ${from+m}: ${n}</b><span>${what}<br>Result: ${out}</span>`;
+  document.querySelectorAll("#agenda button").forEach(b=>b.classList.toggle("on",+b.dataset.a==i));}
+$("agenda").onclick=e=>{const b=e.target.closest("button");if(b)block(+b.dataset.a);};
+block(0);
+</script>
+</body>
+</html>

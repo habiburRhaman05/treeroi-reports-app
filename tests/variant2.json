@@ -1,0 +1,142 @@
+{
+ "biz": {
+  "company": "Pine Ridge Tree Care",
+  "gbpName": "Pine Ridge Tree Care LLC",
+  "owner": "Aaron",
+  "city": "Boise",
+  "state": "ID",
+  "date": "2026-10-20",
+  "website": "",
+  "annualRevenue": null,
+  "knownLeads": null
+ },
+ "volumesVerified": true,
+ "keywords": [
+  {
+   "kw": "tree removal",
+   "type": "core",
+   "searches": 320,
+   "map": "out",
+   "page1": "yes",
+   "ai": "yes"
+  },
+  {
+   "kw": "tree trimming",
+   "type": "core",
+   "searches": 210,
+   "map": "2",
+   "page1": "no",
+   "ai": "no"
+  },
+  {
+   "kw": "tree service",
+   "type": "core",
+   "searches": 480,
+   "map": "3",
+   "page1": "no",
+   "ai": "nc"
+  },
+  {
+   "kw": "emergency tree removal",
+   "type": "emergency",
+   "searches": 40,
+   "map": "nc",
+   "page1": "no",
+   "ai": "no"
+  },
+  {
+   "kw": "crane tree removal",
+   "type": "crane",
+   "searches": 25,
+   "map": "out",
+   "page1": "nc",
+   "ai": "no"
+  }
+ ],
+ "nearbySearches": 900,
+ "cityPages": 3,
+ "reviews": {
+  "count": 410,
+  "rating": 4.4,
+  "new12": 30,
+  "replied": 9
+ },
+ "competitors": [
+  {
+   "name": "Big Oak",
+   "reviews": 700,
+   "rating": 4.8,
+   "spots": 3
+  },
+  {
+   "name": "Small Co",
+   "reviews": 5,
+   "rating": 5,
+   "spots": 0
+  }
+ ],
+ "web": {
+  "lcp": 1.9,
+  "tapCall": "yes",
+  "formAbove": "no",
+  "trust": "yes",
+  "booking": "no",
+  "photos": "no",
+  "emergencyPage": "yes",
+  "cranePage": "no"
+ },
+ "gbp": {
+  "hours": "yes",
+  "address": "no",
+  "services": "no",
+  "photos90": "yes"
+ },
+ "paid": {
+  "fb": "yes",
+  "gads": "no",
+  "lsa": "no"
+ },
+ "ops": {
+  "afterHours": "no",
+  "fastReply": "no",
+  "itemized": "no",
+  "followup": "no",
+  "cardPay": "no",
+  "crm": "yes"
+ },
+ "econ": {
+  "cons": {
+   "close": 40,
+   "ticket": 1500,
+   "margin": 60
+  },
+  "bench": {
+   "close": 66,
+   "ticket": 3000,
+   "margin": 60
+  }
+ },
+ "model": {
+  "s1": 24,
+  "s2": 16,
+  "s3": 12,
+  "sOut": 2,
+  "organic": 8,
+  "ai": 4,
+  "c2l": 25
+ },
+ "tier": "4995",
+ "proof": {
+  "google": "",
+  "reviews": "",
+  "website": "",
+  "ops": ""
+ },
+ "chris": {
+  "name": "Chris Ruvalcaba",
+  "gift": 100000,
+  "booking": "",
+  "phone": "",
+  "line": "Owner of Monkeyman’s Tree Service in Lake Oswego, OR. I grew it from zero to $5M in under eight years, and TreeROI is the system we built to do it."
+ }
+}

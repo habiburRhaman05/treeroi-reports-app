@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+Generated Reports/
+data/
+cache.db
+.git
+leads.db
+Call Sheet for Chris.html
+Client List - Appointment Setter.*
+
+Interested Clients/
+
+*.zip
+CRM Import/
